@@ -1,4 +1,4 @@
-import { PAINTS, PAINT_BY_ID, mix } from './paints.js';
+import { PAINTS, PAINT_BY_ID, mix, pigmentName } from './paints.js';
 import { findRecipes } from './solver.js';
 import { describe, inkFor } from './describe.js';
 import { isHex, rgbToHex, rgbToXyz, xyzToLab } from './spectral.js';
@@ -9,6 +9,7 @@ const el = (tag, props = {}, children = []) => {
   for (const c of [].concat(children)) if (c != null) node.append(c);
   return node;
 };
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const debounce = (fn, ms) => {
   let t;
@@ -21,6 +22,13 @@ const STRONG = new Set(['phthalo']);
    ========================================================================== */
 const parts = Object.fromEntries(PAINTS.map((p) => [p.id, 0]));
 const MAX_PARTS = 40;
+
+/** A pigment code that links to its explanation in Learn and shows the full name on hover. */
+function codeLink(code) {
+  const a = el('a', { className: 'code-link', href: 'learn.html#pigment-codes', textContent: code, title: `${pigmentName(code)}: what does this mean?` });
+  a.setAttribute('aria-label', `${pigmentName(code)}, pigment code ${code}. Learn what pigment codes mean`);
+  return a;
+}
 
 function renderPaints() {
   const list = $('#paint-list');
@@ -41,7 +49,7 @@ function renderPaints() {
         el('span', { className: 'paint-name', id: nameId, textContent: p.name }),
         el('span', { className: 'paint-meta' }, [
           el('span', { className: `temp temp-${p.temp}`, textContent: p.temp === 'neutral' ? p.short : p.temp }),
-          el('span', { textContent: p.code }),
+          codeLink(p.code),
         ]),
       ]),
       el('span', { className: 'stepper', role: 'group' }, [minus, out, plus]),
@@ -89,18 +97,19 @@ function updateMix() {
 
   if (!result) {
     swatch.style.background = '';
-    swatch.setAttribute('aria-label', 'Empty palette');
-    $('#mix-name').textContent = 'Nothing mixed yet';
+    // Empty mixer: the wording depends on whether swatches are already saved.
+    swatch.setAttribute('aria-label', 'No paint added yet');
+    $('#mix-name').textContent = saved.length ? 'Ready for your next mix' : 'Start a new mix';
     $('#mix-hex').textContent = '';
     $('#mix-hex-row').hidden = true;
-    $('#mix-recipe').textContent = '';
+    $('#mix-recipe').textContent = 'Use + on any paint to add one part.';
     return;
   }
   const name = describe(result.hex);
   const recipe = recipeText(Object.entries(parts));
   swatch.style.background = result.hex;
   swatch.setAttribute('aria-label', `Mixed color: ${name}, ${result.hex}`);
-  $('#mix-name').textContent = name;
+  $('#mix-name').textContent = cap(name);
   $('#mix-hex').textContent = result.hex;
   $('#mix-hex-row').hidden = false;
   $('#mix-recipe').textContent = recipe;
@@ -117,6 +126,7 @@ let saved = loadSaved();
 function persist() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(saved)); } catch { /* storage full or blocked */ }
   renderSaved();
+  updateMix();
 }
 
 function renderSaved() {
@@ -136,6 +146,142 @@ function renderSaved() {
   });
 }
 
+/* ---------- Palettes: named groups of swatches, one per painting ---------- */
+const PALETTE_KEY = 'mixy.palettes.v1';
+let palettes = (() => {
+  try { return JSON.parse(localStorage.getItem(PALETTE_KEY)) || []; } catch { return []; }
+})();
+
+function persistPalettes() {
+  try { localStorage.setItem(PALETTE_KEY, JSON.stringify(palettes)); } catch { /* storage full or blocked */ }
+  renderPalettes();
+}
+
+const say = (text) => { $('#mix-live').textContent = text; };
+const dateLabel = (t) => new Date(t).toLocaleDateString(document.documentElement.lang || 'en', { day: 'numeric', month: 'short' });
+
+function paletteRecipes(p) {
+  return [p.name, ...p.swatches.map((sw, i) => `${i + 1}. ${describe(sw.hex)} (${sw.hex}): ${recipeText(Object.entries(sw.parts))}`)].join('\n');
+}
+
+/** Accessible confirm built on <dialog>: resolves true only if the person confirms. */
+function confirmDialog({ title, message, confirm }) {
+  const dlg = $('#confirm-dialog');
+  $('#confirm-title').textContent = title;
+  $('#confirm-message').textContent = message;
+  $('#confirm-ok').textContent = confirm;
+  return new Promise((resolve) => {
+    dlg.addEventListener('close', () => resolve(dlg.returnValue === 'confirm'), { once: true });
+    dlg.returnValue = '';
+    dlg.showModal();
+    $('#confirm-cancel').focus();
+  });
+}
+
+function renderPalettes() {
+  const list = $('#palette-list');
+  list.replaceChildren();
+  $('#palettes-empty').hidden = palettes.length > 0;
+
+  palettes.forEach((p) => {
+    const chips = el('ul', { className: 'palette-chips' }, p.swatches.map((sw) => {
+      const name = describe(sw.hex);
+      const chip = el('button', { type: 'button', className: 'palette-chip', title: `${name} ${sw.hex}: ${recipeText(Object.entries(sw.parts))}` });
+      chip.style.background = sw.hex;
+      chip.setAttribute('aria-label', `Put ${name}, ${sw.hex}, on the mixing palette`);
+      chip.addEventListener('click', () => {
+        setAllParts(sw.parts);
+        $('#mixer').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        say(`${name} from ${p.name} is on the palette.`);
+      });
+      return el('li', {}, chip);
+    }));
+    chips.setAttribute('aria-label', `Colors in ${p.name}`);
+
+    const use = el('button', { type: 'button', className: 'btn btn-small btn-ghost', textContent: 'Edit swatches' });
+    use.addEventListener('click', () => {
+      saved = p.swatches.map((sw) => ({ hex: sw.hex, parts: { ...sw.parts } }));
+      persist();
+      $('#palette-name').value = p.name;
+      say(`${p.name} is loaded into your swatches. Change them, then save with the same name to update it.`);
+      $('#saved-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    const copy = el('button', { type: 'button', className: 'btn btn-small btn-ghost', textContent: 'Copy recipes' });
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(paletteRecipes(p));
+        copy.textContent = 'Copied';
+        say(`Recipes for ${p.name} copied.`);
+      } catch {
+        copy.textContent = 'Copy failed';
+      }
+      setTimeout(() => { copy.textContent = 'Copy recipes'; }, 1800);
+    });
+
+    const del = el('button', { type: 'button', className: 'btn btn-small btn-ghost palette-delete', textContent: 'Delete' });
+    del.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: `Delete "${p.name}"?`,
+        message: `This removes the palette and its ${plural(p.swatches.length, 'color')} from this browser. You can't undo this.`,
+        confirm: 'Delete palette',
+      });
+      if (!ok) return;
+      palettes = palettes.filter((x) => x.id !== p.id);
+      persistPalettes();
+      say(`Deleted ${p.name}.`);
+      $('#palette-name').focus();
+    });
+
+    list.append(el('li', { className: 'palette-card' }, [
+      el('div', { className: 'palette-top' }, [
+        el('h4', { textContent: p.name }),
+        el('span', { className: 'palette-meta', textContent: `${plural(p.swatches.length, 'color')} · ${dateLabel(p.updated)}` }),
+      ]),
+      chips,
+      el('div', { className: 'palette-actions' }, [use, copy, del]),
+    ]));
+  });
+}
+
+function initPalettes() {
+  const form = $('#palette-form');
+  const input = $('#palette-name');
+  const help = $('#palette-help');
+  const defaultHelp = help.textContent;
+  const setHelp = (text, error = false) => {
+    help.textContent = text;
+    help.classList.toggle('is-error', error);
+    input.setAttribute('aria-invalid', String(error));
+  };
+  input.addEventListener('input', () => setHelp(defaultHelp));
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!saved.length) {
+      setHelp('Save at least one swatch first: mix a color, then press Save swatch.', true);
+      return;
+    }
+    const name = input.value.trim() || `Palette ${palettes.length + 1}`;
+    const swatches = saved.map((sw) => ({ hex: sw.hex, parts: { ...sw.parts } })).reverse();
+    const existing = palettes.find((p) => p.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      Object.assign(existing, { swatches, updated: Date.now() });
+      palettes = [existing, ...palettes.filter((p) => p !== existing)];
+    } else {
+      palettes.unshift({ id: `p${Date.now()}`, name, swatches, updated: Date.now() });
+    }
+    persistPalettes();
+    saved = [];
+    persist();
+    input.value = '';
+    setHelp(existing ? `Updated "${name}".` : `Saved "${name}". Your swatches are cleared for the next palette.`);
+    say(`${existing ? 'Updated' : 'Saved'} palette ${name} with ${plural(swatches.length, 'color')}.`);
+  });
+
+  renderPalettes();
+}
+
 function initMixer() {
   renderPaints();
   $('#mix-reset').addEventListener('click', () => setAllParts({}));
@@ -150,6 +296,7 @@ function initMixer() {
   });
   renderSaved();
   updateMix();
+  initPalettes();
 }
 
 /* ==========================================================================
@@ -285,7 +432,7 @@ function setTarget(hex, { from } = {}) {
   if (hex === currentTarget) return;
   currentTarget = hex;
   $('#target-swatch').style.background = hex;
-  $('#target-name').textContent = describe(hex);
+  $('#target-name').textContent = cap(describe(hex));
   if (from !== 'picker') $('#target-color').value = hex.toLowerCase();
   if (from !== 'text') {
     $('#target-hex').value = hex;
@@ -570,6 +717,45 @@ function initLearn() {
     demo.append(result);
   });
 
+  document.querySelectorAll('[data-pigment-table]').forEach((tbody) => {
+    for (const p of PAINTS) {
+      const dot = el('span', { className: 'part-dot' });
+      dot.style.background = p.hex;
+      tbody.append(el('tr', {}, [
+        el('td', {}, el('code', { textContent: p.code })),
+        el('td', { textContent: pigmentName(p.code) }),
+        el('td', {}, el('span', { className: 'pigment-paint' }, [dot, p.name])),
+      ]));
+    }
+  });
+
+  // Custom ladders, e.g. a value scale: data-steps="white:1;white:3,umber:1;..."
+  document.querySelectorAll('[data-steps]').forEach((lad) => {
+    lad.setAttribute('role', 'img');
+    lad.setAttribute('aria-label', lad.dataset.label || 'Color scale');
+    for (const step of lad.dataset.steps.split(';')) {
+      const recipe = parseRecipe(step);
+      const sp = el('span', { title: recipeText(Object.entries(recipe)) });
+      sp.style.background = mix(recipe).hex;
+      lad.append(sp);
+    }
+  });
+
+  // Swatches with a name and a short recipe underneath: data-labeled="Name|recipe;..."
+  const SHORT = { white: 'White', umber: 'Umber', cadyellow: 'Cad. yellow', cadyellowlight: 'Cad. yellow light', cadred: 'Cad. red', magenta: 'Magenta', ultramarine: 'Ultramarine', phthalo: 'Phthalo' };
+  document.querySelectorAll('[data-labeled]').forEach((list) => {
+    for (const item of list.dataset.labeled.split(';')) {
+      const [label, str] = item.split('|');
+      const recipe = parseRecipe(str);
+      const hex = mix(recipe).hex;
+      const dot = el('span', { className: 'labeled-dot', title: recipeText(Object.entries(recipe)) });
+      dot.style.background = hex;
+      dot.setAttribute('aria-hidden', 'true');
+      const short = Object.entries(recipe).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${n} ${SHORT[id] || id}`).join(' · ');
+      list.append(el('li', {}, [dot, el('strong', { textContent: label }), el('span', { className: 'labeled-recipe', textContent: short })]));
+    }
+  });
+
   document.querySelectorAll('[data-ladder]').forEach((lad) => {
     const id = lad.dataset.ladder;
     const dark = lad.dataset.dark;
@@ -734,11 +920,11 @@ function initNav() {
   }));
 }
 
-/* ---------- Boot ---------- */
+/* ---------- Boot: each page only starts the parts it contains ---------- */
 initNav();
-initHero();
-initMixer();
-initMatch();
-initPhoto();
-initChart();
+if ($('#hero-blobs')) initHero();
+if ($('#paint-list')) initMixer();
+if ($('#target-color')) initMatch();
+if ($('#photo-canvas')) initPhoto();
+if ($('#chart-table')) initChart();
 initLearn();

@@ -32,6 +32,7 @@ Then open http://localhost:5190.
 
 ```
 index.html         page markup, SEO meta and structured data
+learn.html         full color mixing lessons page
 css/styles.css     design tokens and styles
 js/spectral.js     color science: CIE observer, Kubelka–Munk, Lab/OKLab, CIEDE2000
 js/paints.js       the 8 paints (reflectance curves, strength) and mix()

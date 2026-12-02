@@ -3,38 +3,91 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mixy – Paint Color Mixing Tool for Beginners | Find Any Color Recipe</title>
-  <meta name="description" content="Learn to mix any paint color from a split-primary palette: white, burnt umber and a warm and cool yellow, red and blue. Mix on a virtual palette, get recipes in parts, and pick colors from your reference photos.">
-  <meta name="keywords" content="color mixing, paint mixing chart, how to mix paint colors, split primary palette, acrylic, oil painting, watercolor, color recipe, beginner painting">
+  <title>Paint Color Mixer – Find Any Paint Color Recipe | Mixy</title>
+  <meta name="description" content="Free paint color mixer for beginners. Mix acrylic, oil or watercolor colors from 8 tubes, get recipes in simple parts and pick colors from your photos.">
+  <meta name="keywords" content="paint color mixer, color mixing tool, paint color recipe, how to mix paint colors, paint mixing chart, split primary palette, acrylic, oil painting, watercolor, beginner painting">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#FF7A59">
-  <meta name="robots" content="index, follow">
+  <meta name="color-scheme" content="light">
+  <link rel="canonical" href="https://ilariascuotto25-netizen.github.io/color-mixer/">
 
-  <!-- Open Graph / social -->
+  <!-- Open Graph (Facebook, LinkedIn, WhatsApp, Slack…) -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Mixy – Paint Color Mixing Tool">
-  <meta property="og:description" content="Find the paint recipe for any color with just 8 tubes: white, burnt umber and warm + cool primaries. Works with your reference photos too.">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:site_name" content="Mixy">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://ilariascuotto25-netizen.github.io/color-mixer/">
+  <meta property="og:title" content="Paint Color Mixer – Find Any Paint Color Recipe | Mixy">
+  <meta property="og:description" content="Free paint color mixer for beginners. Mix acrylic, oil or watercolor colors from 8 tubes, get recipes in simple parts and pick colors from your photos.">
+  <meta property="og:image" content="https://ilariascuotto25-netizen.github.io/color-mixer/og-image.png?v=1">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mixy paint color mixer: a ring of eight paint blobs around a mixed green, with the headline Mix any color from just 8 tubes.">
+
+  <!-- X / Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Paint Color Mixer – Find Any Paint Color Recipe | Mixy">
+  <meta name="twitter:description" content="Free paint color mixer for beginners. Mix acrylic, oil or watercolor colors from 8 tubes, get recipes in simple parts and pick colors from your photos.">
+  <meta name="twitter:image" content="https://ilariascuotto25-netizen.github.io/color-mixer/og-image.png?v=1">
+  <meta name="twitter:image:alt" content="Mixy paint color mixer: a ring of eight paint blobs around a mixed green, with the headline Mix any color from just 8 tubes.">
 
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="site.webmanifest">
+
+  <!-- Speed: fonts load without blocking the first paint; JS modules are fetched in parallel -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;700;800&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;700;800&display=swap"></noscript>
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="modulepreload" href="js/spectral.js">
+  <link rel="modulepreload" href="js/paints.js">
+  <link rel="modulepreload" href="js/describe.js">
+  <script type="module" src="js/app.js"></script>
 
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    "name": "Mixy – Paint Color Mixing Tool",
-    "applicationCategory": "DesignApplication",
-    "operatingSystem": "Any",
-    "description": "A beginner-friendly paint color mixer. Mix colors from a split-primary palette, get recipes for any target color, and sample colors from reference photos.",
-    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-    "featureList": ["Virtual paint palette", "Color recipe finder", "Pick colors from reference photos", "Color mixing chart", "Color theory lessons"]
-  }
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://ilariascuotto25-netizen.github.io/color-mixer/#website",
+      "name": "Mixy",
+      "url": "https://ilariascuotto25-netizen.github.io/color-mixer/",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "WebApplication",
+      "name": "Mixy – Paint Color Mixer",
+      "url": "https://ilariascuotto25-netizen.github.io/color-mixer/",
+      "image": "https://ilariascuotto25-netizen.github.io/color-mixer/og-image.png?v=1",
+      "applicationCategory": "DesignApplication",
+      "operatingSystem": "Any (web browser)",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "description": "A free paint color mixing tool for beginners. Mix colors from a split-primary palette of 8 paints, get recipes for any target color in simple parts, and pick colors from reference photos.",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "featureList": [
+        "Virtual paint palette with spectral pigment mixing",
+        "Paint color recipe finder",
+        "Pick colors from reference photos",
+        "Save swatches and palettes",
+        "Paint mixing chart",
+        "Color mixing lessons"
+      ],
+      "isPartOf": {
+        "@id": "https://ilariascuotto25-netizen.github.io/color-mixer/#website"
+      }
+    }
+  ]
+}
   </script>
-  <script type="module" src="js/app.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -69,9 +122,9 @@
     <section class="hero" id="top" aria-labelledby="hero-title">
       <div class="wrap hero-inner">
         <div class="hero-copy">
-          <p class="eyebrow">Color mixing, made friendly</p>
+          <p class="eyebrow">Color mixing made easy</p>
           <h1 id="hero-title">Mix <span class="hl hl-primary">any</span> color from just <span class="hl hl-secondary">8 tubes</span></h1>
-          <p class="lede">White, Burnt Umber, and a warm and a cool version of each primary. No black needed. Play on the palette, get a recipe for any color, or pick colors straight from a reference photo.</p>
+          <p class="lede">White, Burnt Umber, and a warm and a cool version of each primary. No black needed. Play on the palette, get a paint recipe for any color, or pick colors straight from a reference photo. Works for acrylic, oil and watercolor.</p>
           <div class="hero-cta">
             <a class="btn btn-primary" href="#match">Find a color recipe</a>
             <a class="btn btn-ghost" href="#mixer">Play with paint</a>
@@ -99,11 +152,11 @@
 
           <div class="mix-card" aria-labelledby="mix-result-title">
             <h3 id="mix-result-title" class="visually-hidden">Your mix</h3>
-            <div class="mix-swatch" id="mix-swatch" role="img" tabindex="-1" aria-label="Empty palette">
-              <span class="mix-empty" id="mix-empty">Add some paint 🎨</span>
+            <div class="mix-swatch" id="mix-swatch" role="img" tabindex="-1" aria-label="No paint added yet">
+              <span class="mix-empty" id="mix-empty">Use + to add paint</span>
             </div>
             <div class="mix-info">
-              <p class="mix-name" id="mix-name">Nothing mixed yet</p>
+              <p class="mix-name" id="mix-name">Start a new mix</p>
               <p class="mix-hex" id="mix-hex-row" hidden><code id="mix-hex"></code></p>
               <p class="mix-recipe" id="mix-recipe"></p>
             </div>
@@ -117,7 +170,38 @@
             </div>
           </div>
         </div>
+
+        <section class="palettes" aria-labelledby="palettes-title">
+          <div class="palettes-head">
+            <div>
+              <h3 id="palettes-title">My palettes</h3>
+              <p>Group your swatches into a palette for each painting you plan. Palettes are saved in this browser.</p>
+            </div>
+            <form class="palette-form" id="palette-form" novalidate>
+              <label for="palette-name" class="field-label">Name your palette</label>
+              <div class="palette-form-row">
+                <div class="palette-field">
+                  <input id="palette-name" class="text-input text-input-plain" type="text" placeholder="Sunset study" maxlength="40" autocomplete="off" aria-describedby="palette-help">
+                  <p class="field-help" id="palette-help">Saves the swatches you have now, then clears them for the next palette.</p>
+                </div>
+                <button type="submit" class="btn btn-small btn-primary">Save swatches as palette</button>
+              </div>
+            </form>
+          </div>
+          <p class="palettes-empty" id="palettes-empty">No palettes yet. Save a few swatches above, name them here, and they'll appear as a palette card.</p>
+          <ul class="palette-list" id="palette-list"></ul>
+        </section>
         <p class="visually-hidden" id="mix-live" aria-live="polite"></p>
+        <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+          <form method="dialog">
+            <h3 id="confirm-title">Delete palette?</h3>
+            <p id="confirm-message"></p>
+            <div class="confirm-actions">
+              <button class="btn btn-small btn-ghost" value="cancel" id="confirm-cancel">Cancel</button>
+              <button class="btn btn-small btn-danger" value="confirm" id="confirm-ok">Delete</button>
+            </div>
+          </form>
+        </dialog>
       </div>
     </section>
 
@@ -127,7 +211,7 @@
         <header class="section-head">
           <p class="step-badge step-badge-blue">2</p>
           <div>
-            <h2 id="match-title">Find the recipe for a color</h2>
+            <h2 id="match-title">Find the paint recipe for any color</h2>
             <p>Choose a color, or pick one from your reference photo, and get the mixes that come closest.</p>
           </div>
         </header>
@@ -157,7 +241,7 @@
               </div>
               <div class="photo-stage" id="photo-stage" hidden>
                 <canvas id="photo-canvas" tabindex="0" role="img"
-                  aria-label="Reference photo. Click to pick a color, or use the arrow keys and press Enter."></canvas>
+                  aria-label="Reference photo. Select a spot to pick its color, or use the arrow keys and press Enter."></canvas>
                 <span class="crosshair" id="crosshair" aria-hidden="true"></span>
               </div>
               <div class="photo-palette-wrap" id="photo-palette-wrap" hidden>
@@ -181,8 +265,8 @@
         <header class="section-head">
           <p class="step-badge step-badge-yellow">3</p>
           <div>
-            <h2 id="chart-title">Mixing chart</h2>
-            <p>Every paint mixed 1:1 with every other one. Painters make one of these by hand. Click a square to load it into your palette.</p>
+            <h2 id="chart-title">Paint mixing chart</h2>
+            <p>Every paint mixed 1:1 with every other one. Painters make one of these by hand. Choose a square to load it into your palette.</p>
           </div>
         </header>
         <div class="chart-scroll" tabindex="0" role="region" aria-label="Mixing chart, scrolls sideways">
@@ -200,7 +284,7 @@
           <p class="step-badge">4</p>
           <div>
             <h2 id="learn-title">Color mixing basics</h2>
-            <p>A few ideas that make mixing much less frustrating.</p>
+            <p>A few ideas that make mixing paint colors much less frustrating.</p>
           </div>
         </header>
 
@@ -213,20 +297,11 @@
             </div>
             <div class="part-demo" data-part-demo="cadyellowlight:3,phthalo:1" aria-hidden="true"></div>
           </article>
+
           <article class="learn-card">
             <h3>Why two of each primary?</h3>
             <p>No real paint is a perfect primary. Every yellow, red and blue <strong>leans</strong> toward a neighbor on the color wheel. Cadmium Yellow Light leans green, Cadmium Yellow Medium leans orange. Having a warm and a cool version of each lets you choose the lean you need.</p>
             <div class="swatch-row" data-swatches="cadyellowlight;cadyellow;cadred;magenta;ultramarine;phthalo"></div>
-          </article>
-
-          <article class="learn-card">
-            <h3>Clean vs. muddy mixes</h3>
-            <p>Mix the two paints that lean <strong>toward each other</strong> for a bright secondary. Mix two that lean away and you secretly add the third primary, which dulls the color.</p>
-            <dl class="compare">
-              <div><dt>Green</dt><dd><span data-mix="cadyellowlight:3,phthalo:1">clean</span><span data-mix="cadyellow:3,ultramarine:2">muddy</span></dd></div>
-              <div><dt>Orange</dt><dd><span data-mix="cadyellow:2,cadred:1">clean</span><span data-mix="cadyellowlight:2,magenta:1">muddy</span></dd></div>
-              <div><dt>Violet</dt><dd><span data-mix="magenta:1,ultramarine:2,white:1">clean</span><span data-mix="cadred:1,phthalo:1,white:1">muddy</span></dd></div>
-            </dl>
           </article>
 
           <article class="learn-card">
@@ -235,23 +310,11 @@
             <div class="ladder" data-ladder="cadred" data-dark="ultramarine"></div>
             <div class="ladder" data-ladder="cadyellow" data-dark="ultramarine"></div>
           </article>
+        </div>
 
-          <article class="learn-card">
-            <h3>Mix your own darks</h3>
-            <p>No black tube? No problem. <strong>Burnt Umber + Ultramarine</strong> makes a rich near-black, a painter's favorite. Mixing <strong>complementary</strong> colors also gives deep browns and greys that look livelier than tube black.</p>
-            <div class="swatch-row" data-swatches="umber:1,ultramarine:1;umber:2,ultramarine:1,white:1;cadred:3,ultramarine:2;magenta:2,phthalo:1"></div>
-          </article>
-
-          <article class="learn-card learn-card-wide">
-            <h3>Five habits that help</h3>
-            <ol class="tips">
-              <li><strong>Add dark to light,</strong> never the other way round. It takes a lot of white to fix a mix that's too dark.</li>
-              <li><strong>Strong paints go in tiny amounts.</strong> Phthalo Blue can take over a whole puddle.</li>
-              <li><strong>Mix more than you need.</strong> Matching a color a second time is hard.</li>
-              <li><strong>Test on scrap paper</strong> and compare it next to your reference. Acrylics usually dry a little darker.</li>
-              <li><strong>Treat recipes as a starting point.</strong> Real paints vary by brand, so finish the match by eye.</li>
-            </ol>
-          </article>
+        <div class="learn-more">
+          <p>More lessons: pigment codes, clean vs. muddy mixes, darks without black, value, natural greens and skin tones.</p>
+          <a class="btn btn-secondary" href="learn.html">Learn more about mixing</a>
         </div>
       </div>
     </section>

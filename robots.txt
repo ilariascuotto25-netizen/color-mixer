@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://ilariascuotto25-netizen.github.io/color-mixer/sitemap.xml

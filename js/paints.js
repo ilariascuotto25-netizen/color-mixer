@@ -68,6 +68,18 @@ export const PAINTS = DEFINITIONS.map((p) => {
 export const PAINT_BY_ID = Object.fromEntries(PAINTS.map((p) => [p.id, p]));
 
 /**
+ * Colour Index pigment codes: P + color family + number, e.g. PBr7 = Pigment Brown 7.
+ * The same code means the same pigment, whatever the brand.
+ */
+export const PIGMENT_FAMILIES = {
+  W: 'White', Bk: 'Black', Br: 'Brown', Y: 'Yellow', O: 'Orange', R: 'Red', V: 'Violet', B: 'Blue', G: 'Green',
+};
+export function pigmentName(code) {
+  const m = /^P(Bk|Br|W|Y|O|R|V|B|G)(.+)$/.exec(code);
+  return m ? `Pigment ${PIGMENT_FAMILIES[m[1]]} ${m[2]}` : code;
+}
+
+/**
  * Mix paints. `parts` is a list of [paint, amount] pairs or an object
  * of { paintId: amount }. Returns hex, rgb, lab and the reflectance curve.
  */
