@@ -14,7 +14,7 @@ const debounce = (fn, ms) => {
   let t;
   return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
 };
-const STRONG = new Set(['phthalo', 'black']);
+const STRONG = new Set(['phthalo']);
 
 /* ==========================================================================
    1. Mixing palette
@@ -143,7 +143,8 @@ function initMixer() {
     saved.unshift({ hex: result.hex, parts: { ...parts } });
     saved = saved.slice(0, 24);
     persist();
-    $('#mix-live').textContent = `Saved ${describe(result.hex)} to your swatches.`;
+    setAllParts({});
+    $('#mix-live').textContent = `Saved ${describe(result.hex)} to your swatches. Palette cleaned for the next mix.`;
   });
   renderSaved();
   updateMix();
@@ -166,24 +167,56 @@ function stepsFor(recipe) {
     steps.push(line);
   }
   steps.push(recipe.quality.level === 1
-    ? 'This is as close as these 8 paints can get. A ready-made tube of this color may help.'
+    ? `This is as close as these ${PAINTS.length} paints can get. A ready-made tube of this color may help.`
     : 'Compare a dab with your target and fine-tune by eye.');
   return steps;
 }
 
+let activeRecipe = 0;
+
 function renderRecipes(target, recipes) {
-  const list = $('#recipes');
-  list.replaceChildren();
+  const wrap = $('#recipes');
+  wrap.replaceChildren();
+  activeRecipe = 0;
+  const tablist = el('div', { className: 'recipe-tablist', role: 'tablist' });
+  tablist.setAttribute('aria-label', 'Closest mixes');
+  const tabs = [];
+  const panels = [];
+
   recipes.forEach((r, i) => {
     const name = describe(r.hex);
-    const dot = el('div', { className: 'compare-dot', role: 'img' }, [
-      el('span'), el('span'),
+    const tabId = `recipe-tab-${i}`;
+    const panelId = `recipe-panel-${i}`;
+
+    /* Tab */
+    const chip = el('span', { className: 'tab-dot' });
+    chip.style.background = r.hex;
+    const tab = el('button', { type: 'button', id: tabId, className: 'recipe-tab', role: 'tab' }, [
+      chip,
+      el('span', { className: 'tab-text' }, [
+        el('span', { className: 'tab-label', textContent: i === 0 ? 'Best match' : `Option ${i + 1}` }),
+        el('span', { className: 'tab-sub', textContent: `${r.parts.length} paint${r.parts.length > 1 ? 's' : ''} · ${r.deltaE.toFixed(1)} ΔE` }),
+      ]),
     ]);
+    tab.setAttribute('aria-controls', panelId);
+    tab.addEventListener('click', () => selectRecipe(i));
+    tab.addEventListener('keydown', (e) => {
+      const n = recipes.length;
+      const next = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: n - 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      selectRecipe((next + n) % n, true);
+    });
+    tabs.push(tab);
+    tablist.append(tab);
+
+    /* Panel */
+    const dot = el('div', { className: 'compare-dot', role: 'img' }, [el('span'), el('span')]);
     dot.children[0].style.background = target;
     dot.children[1].style.background = r.hex;
     dot.setAttribute('aria-label', `Left half: your target ${target}. Right half: this mix, ${name} ${r.hex}.`);
 
-    const meter = el('span', { className: 'meter', ariaHidden: 'true' });
+    const meter = el('span', { className: 'meter' });
     meter.setAttribute('aria-hidden', 'true');
     for (let m = 1; m <= 4; m++) meter.append(el('i', { className: m <= r.quality.level ? 'on' : '' }));
 
@@ -202,21 +235,39 @@ function renderRecipes(target, recipes) {
       $('#mix-swatch').focus({ preventScroll: true });
     });
 
-    list.append(el('li', { className: 'recipe' }, [
+    const panel = el('div', { id: panelId, className: 'recipe', role: 'tabpanel', tabIndex: 0 }, [
       el('div', { className: 'recipe-top' }, [
         dot,
         el('div', { className: 'recipe-head' }, [
-          el('p', { className: 'recipe-rank', textContent: i === 0 ? 'Best match' : `Option ${i + 1}` }),
           el('p', { className: 'recipe-quality' }, [meter, r.quality.label]),
           el('p', { className: 'recipe-de', textContent: `${name} · ${r.hex} · difference ${r.deltaE.toFixed(1)} ΔE` }),
         ]),
       ]),
       partsList,
-      el('details', { open: i === 0 }, [el('summary', { textContent: 'How to mix it' }), steps]),
+      el('h4', { className: 'steps-title', textContent: 'How to mix it' }),
+      steps,
       load,
-    ]));
+    ]);
+    panel.setAttribute('aria-labelledby', tabId);
+    panels.push(panel);
   });
-  list.setAttribute('aria-busy', 'false');
+
+  wrap.append(tablist, ...panels);
+  wrap._tabs = { tabs, panels };
+  selectRecipe(0);
+  wrap.setAttribute('aria-busy', 'false');
+}
+
+function selectRecipe(i, focus = false) {
+  const { tabs, panels } = $('#recipes')._tabs;
+  activeRecipe = i;
+  tabs.forEach((t, j) => {
+    const on = j === i;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    panels[j].hidden = !on;
+  });
+  if (focus) tabs[i].focus();
 }
 
 const solve = debounce((hex) => {
@@ -491,14 +542,37 @@ function initLearn() {
     span.title = recipeText(Object.entries(recipe));
   });
 
+  document.querySelectorAll('[data-part-demo]').forEach((demo) => {
+    const recipe = parseRecipe(demo.dataset.partDemo);
+    const entries = Object.entries(recipe);
+    entries.forEach(([id, n], gi) => {
+      const group = el('div', { className: 'dab-group' });
+      group.style.setProperty('--cols', n);
+      for (let i = 0; i < n; i++) {
+        const dab = el('span', { className: 'dab' });
+        dab.style.background = PAINT_BY_ID[id].hex;
+        dab.style.animationDelay = `${(gi * 3 + i) * 0.12}s`;
+        group.append(dab);
+      }
+      group.append(el('span', { className: 'dab-label', textContent: `${plural(n, 'part')} ${PAINT_BY_ID[id].name}` }));
+      demo.append(group);
+      demo.append(el('span', { className: 'dab-op', textContent: gi < entries.length - 1 ? '+' : '=' }));
+    });
+    const result = el('div', { className: 'dab-group' }, [el('span', { className: 'dab dab-result' }), el('span', { className: 'dab-label', textContent: describe(mix(recipe).hex) })]);
+    result.style.setProperty('--cols', 1);
+    result.firstChild.style.background = mix(recipe).hex;
+    demo.append(result);
+  });
+
   document.querySelectorAll('[data-ladder]').forEach((lad) => {
     const id = lad.dataset.ladder;
+    const dark = lad.dataset.dark;
     const steps = [
       { white: 8, [id]: 1 }, { white: 3, [id]: 1 }, { white: 1, [id]: 1 }, { [id]: 1 },
-      { [id]: 6, black: 1 }, { [id]: 2, black: 1 }, { [id]: 1, black: 1 },
+      { [id]: 6, [dark]: 1 }, { [id]: 3, [dark]: 1 }, { [id]: 3, [dark]: 2 },
     ];
     lad.setAttribute('role', 'img');
-    lad.setAttribute('aria-label', `${PAINT_BY_ID[id].name} from tints with white to shades with black`);
+    lad.setAttribute('aria-label', `${PAINT_BY_ID[id].name} from tints with white to shades with ${PAINT_BY_ID[dark].name}`);
     for (const s of steps) {
       const sp = el('span', { title: recipeText(Object.entries(s)) });
       sp.style.background = mix(s).hex;
@@ -511,21 +585,120 @@ function initLearn() {
    Hero: a little live demo of paint mixing
    ========================================================================== */
 function initHero() {
-  const wrap = $('#hero-blobs');
-  const blobs = [
-    { paints: { lemon: 1 }, x: 4, y: 8, r: -8 },
-    { paints: { phthalo: 1 }, x: 38, y: 0, r: 10 },
-    { paints: { lemon: 5, phthalo: 1 }, x: 52, y: 28, mix: true, label: 'green!' },
-    { paints: { alizarin: 1 }, x: 6, y: 58, r: 6 },
-    { paints: { ultramarine: 1 }, x: 34, y: 68, r: -12 },
-    { paints: { cadyellow: 1 }, x: 70, y: 70, r: 4 },
+  const stage = $('#hero-blobs');
+  const art = stage.closest('.hero-art');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // The six primaries sit on a color wheel ring around a mixing bowl.
+  const ring = [
+    ['cadyellowlight', -90], ['cadyellow', -30], ['cadred', 30], ['magenta', 90], ['ultramarine', 150], ['phthalo', 210],
   ];
-  blobs.forEach((b, i) => {
-    const hex = mix(b.paints).hex;
-    const d = el('div', { className: `hero-blob${b.mix ? ' is-mix' : ''}`, textContent: b.label || '' });
-    Object.assign(d.style, { left: `${b.x}%`, top: `${b.y}%`, background: hex, color: inkFor(hex), animationDelay: `${i * -0.9}s` });
-    d.style.setProperty('--r', `${b.r || 0}deg`);
-    wrap.append(d);
+  const blobs = {};
+  ring.forEach(([id, deg], i) => {
+    const a = (deg * Math.PI) / 180;
+    const b = el('div', { className: 'hb' }, el('div', { className: 'hb-move' }, el('div', { className: 'hb-body' })));
+    b.style.left = `${50 + 37 * Math.cos(a)}%`;
+    b.style.top = `${50 + 37 * Math.sin(a)}%`;
+    b.style.setProperty('--d', String(0.6 + (i % 3) * 0.35));
+    const body = b.querySelector('.hb-body');
+    body.style.background = PAINT_BY_ID[id].hex;
+    body.style.animationDelay = `${i * -1.3}s, ${i * -0.7}s`;
+    b.addEventListener('click', () => { userPour(id); });
+    blobs[id] = b;
+    stage.append(b);
+  });
+
+  const bowl = el('div', { className: 'hb hb-mix' }, el('div', { className: 'hb-move' }, el('div', { className: 'hb-body' })));
+  bowl.style.setProperty('--d', '0.3');
+  stage.append(bowl);
+  const bowlBody = bowl.querySelector('.hb-body');
+
+  let recipe = { cadyellowlight: 3, phthalo: 1 };
+  let bowlHex = '#FFFFFF';
+  const paintBowl = () => {
+    bowlHex = mix(recipe)?.hex || '#FFFFFF';
+    bowlBody.style.background = bowlHex;
+  };
+  paintBowl();
+
+  function splash(color) {
+    bowlBody.classList.remove('is-splash');
+    void bowlBody.offsetWidth;
+    bowlBody.classList.add('is-splash');
+    for (let i = 0; i < 9; i++) {
+      const drop = el('span', { className: 'hb-drop' });
+      const a = (i / 9) * Math.PI * 2 + Math.random() * 0.5;
+      const dist = 70 + Math.random() * 60;
+      drop.style.background = i % 2 ? color : bowlHex;
+      drop.style.setProperty('--tx', `${Math.cos(a) * dist}px`);
+      drop.style.setProperty('--ty', `${Math.sin(a) * dist}px`);
+      drop.style.setProperty('--s', String(0.5 + Math.random() * 0.9));
+      stage.append(drop);
+      drop.addEventListener('animationend', () => drop.remove());
+    }
+  }
+
+  function pour(id, delay = 0) {
+    return new Promise((done) => setTimeout(() => {
+      const b = blobs[id];
+      const sr = stage.getBoundingClientRect();
+      const br = b.getBoundingClientRect();
+      const move = b.querySelector('.hb-move');
+      move.style.setProperty('--dx', `${(sr.left + sr.width / 2 - (br.left + br.width / 2)) * 0.62}px`);
+      move.style.setProperty('--dy', `${(sr.top + sr.height / 2 - (br.top + br.height / 2)) * 0.62}px`);
+      b.classList.add('is-pouring');
+      setTimeout(() => {
+        splash(PAINT_BY_ID[id].hex);
+        b.classList.remove('is-pouring');
+        done();
+      }, 380);
+    }, delay));
+  }
+
+  // Auto demo: two neighbours dive in and the bowl shows their mix.
+  const demos = [
+    { cadyellowlight: 3, phthalo: 1 }, { cadyellow: 2, cadred: 1 }, { magenta: 1, ultramarine: 2 },
+    { cadyellow: 3, ultramarine: 1 }, { cadred: 2, cadyellowlight: 3 }, { phthalo: 1, magenta: 2 },
+  ];
+  let step = 0;
+  let pausedUntil = 0;
+  async function demo() {
+    if (document.hidden || Date.now() < pausedUntil) return;
+    const next = demos[++step % demos.length];
+    const [a, b] = Object.keys(next);
+    recipe = {};
+    await Promise.all([pour(a), pour(b, 160)]);
+    recipe = { ...next };
+    paintBowl();
+  }
+
+  // Click a paint to pour one part into the bowl yourself.
+  async function userPour(id) {
+    pausedUntil = Date.now() + 9000;
+    await pour(id);
+    const total = Object.values(recipe).reduce((t, n) => t + n, 0) || 0;
+    recipe = total >= 12 ? { [id]: 1 } : { ...recipe, [id]: (recipe[id] || 0) + 1 };
+    paintBowl();
+  }
+  bowl.addEventListener('click', () => {
+    pausedUntil = Date.now() + 9000;
+    recipe = {};
+    paintBowl();
+    splash('#FFFFFF');
+  });
+
+  if (calm) return;
+  setInterval(demo, 3200);
+
+  // Gentle parallax: blobs drift toward the pointer by different depths.
+  art.addEventListener('pointermove', (e) => {
+    const r = art.getBoundingClientRect();
+    stage.style.setProperty('--px', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+    stage.style.setProperty('--py', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+  });
+  art.addEventListener('pointerleave', () => {
+    stage.style.setProperty('--px', '0');
+    stage.style.setProperty('--py', '0');
   });
 }
 

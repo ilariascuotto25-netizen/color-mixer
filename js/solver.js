@@ -33,7 +33,8 @@ function combos(n, k, start = 0, acc = [], out = []) {
   return out;
 }
 
-const NEUTRALS = PAINTS.map((p, i) => (p.temp === 'neutral' ? i : -1)).filter((i) => i >= 0);
+// White and the earth brown are the usual 'helpers' in a 4-paint mix.
+const NEUTRALS = PAINTS.map((p, i) => (p.temp === 'neutral' || p.temp === 'earth' ? i : -1)).filter((i) => i >= 0);
 
 // Amount "ladders": coarse steps that still reach pale tints (32:1).
 const SEARCH = [

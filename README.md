@@ -1,7 +1,7 @@
 # Mixy: paint color mixer
 
 A beginner-friendly color mixing tool for painters. Start from a split-primary palette
-(black, white, and a warm + cool yellow, red and blue) and:
+(white, burnt umber, and a warm + cool yellow, red and blue; no black, darks are mixed) and:
 
 - **Mix**: add parts of each paint on a virtual palette and see the result.
 - **Find a recipe**: pick any target color and get the closest mixes in simple parts, with steps.

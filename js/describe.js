@@ -4,7 +4,7 @@ import { hexToRgb, rgbToOklch } from './spectral.js';
 const HUES = [
   [33, 'red'], [50, 'red-orange'], [72, 'orange'], [95, 'golden yellow'], [118, 'yellow'],
   [135, 'yellow-green'], [170, 'green'], [215, 'teal'], [245, 'sky blue'], [275, 'blue'],
-  [310, 'violet'], [345, 'magenta'], [360, 'red'],
+  [310, 'violet'], [356, 'magenta'], [360, 'red'],
 ];
 
 export function describe(hex) {

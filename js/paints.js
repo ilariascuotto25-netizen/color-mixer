@@ -1,5 +1,5 @@
 /**
- * The starter palette: black, white and a warm + cool version of each primary
+ * The starter palette: white, burnt umber and a warm + cool version of each primary
  * (a "split-primary" palette). Each paint gets a hand-shaped reflectance curve
  * that captures which way it leans, plus a tinting strength (how hard it
  * pushes a mix compared with the others).
@@ -16,14 +16,9 @@ const DEFINITIONS = [
     curve: (l) => 0.93 - 0.1 * bump(l, 380, 18),
   },
   {
-    id: 'black', name: 'Ivory Black', short: 'Black', code: 'PBk9', temp: 'neutral', strength: 0.9,
-    note: 'Strong. Darkens fast and can turn yellows olive green.',
-    curve: (l) => 0.014 + 0.004 * (l - 380) / 350,
-  },
-  {
-    id: 'lemon', name: 'Lemon Yellow', short: 'Cool yellow', code: 'PY3', temp: 'cool', strength: 0.75,
-    note: 'Leans green. Gives clean, fresh greens with a cool blue.',
-    curve: (l) => 0.05 + 0.85 * rise(l, 497, 11),
+    id: 'cadyellowlight', name: 'Cadmium Yellow Light', short: 'Cool yellow', code: 'PY35', temp: 'cool', strength: 0.8,
+    note: 'Leans slightly green. Gives clean, fresh greens with a cool blue.',
+    curve: (l) => 0.05 + 0.86 * rise(l, 505, 10),
   },
   {
     id: 'cadyellow', name: 'Cadmium Yellow Medium', short: 'Warm yellow', code: 'PY35', temp: 'warm', strength: 0.8,
@@ -31,14 +26,14 @@ const DEFINITIONS = [
     curve: (l) => 0.04 + 0.88 * rise(l, 534, 10),
   },
   {
-    id: 'cadred', name: 'Cadmium Red Light', short: 'Warm red', code: 'PR108', temp: 'warm', strength: 1,
-    note: 'Leans orange. Gives vivid oranges and warm skin tones.',
-    curve: (l) => 0.045 + 0.83 * rise(l, 594, 11),
+    id: 'cadred', name: 'Cadmium Red Medium', short: 'Warm red', code: 'PR108', temp: 'warm', strength: 1,
+    note: 'A true, warm red that leans a little orange. Great for oranges and warm skin tones.',
+    curve: (l) => 0.04 + 0.8 * rise(l, 603, 10),
   },
   {
-    id: 'alizarin', name: 'Alizarin Crimson', short: 'Cool red', code: 'PR83', temp: 'cool', strength: 1.1,
-    note: 'Leans violet. Gives rich purples and pinks with blues and white.',
-    curve: (l) => 0.025 + 0.62 * rise(l, 618, 14) + 0.09 * bump(l, 420, 28),
+    id: 'magenta', name: 'Quinacridone Magenta', short: 'Cool red', code: 'PR122', temp: 'cool', strength: 1.1,
+    note: 'Leans violet. Gives clean purples and bright pinks with blues and white.',
+    curve: (l) => 0.03 + 0.6 * rise(l, 612, 16) + 0.36 * bump(l, 420, 36),
   },
   {
     id: 'ultramarine', name: 'Ultramarine Blue', short: 'Warm blue', code: 'PB29', temp: 'warm', strength: 0.6,
@@ -49,6 +44,11 @@ const DEFINITIONS = [
     id: 'phthalo', name: 'Phthalo Blue', short: 'Cool blue', code: 'PB15:3', temp: 'cool', strength: 1.25,
     note: 'Leans green and is VERY strong. Add it in tiny amounts.',
     curve: (l) => 0.015 + 0.26 * bump(l, 462, 30) + 0.2 * bump(l, 510, 26),
+  },
+  {
+    id: 'umber', name: 'Burnt Umber', short: 'Earth brown', code: 'PBr7', temp: 'earth', strength: 1,
+    note: 'A cool, dark brown. Dulls bright colors gently and, with Ultramarine, makes a lovely near-black.',
+    curve: (l) => 0.028 + 0.075 * rise(l, 615, 40) + 0.015 * rise(l, 540, 30),
   },
 ];
 
