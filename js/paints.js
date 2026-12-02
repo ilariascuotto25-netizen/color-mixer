@@ -9,6 +9,7 @@ import { WAVELENGTHS, BANDS, toKS, fromKS, reflectanceToXYZ, xyzToRgb, xyzToLab,
 const rise = (l, at, width) => 1 / (1 + Math.exp(-(l - at) / width));
 const bump = (l, at, width) => Math.exp(-0.5 * ((l - at) / width) ** 2);
 
+// Order = palette layout: neutrals, then each primary as a warm | cool pair.
 const DEFINITIONS = [
   {
     id: 'white', name: 'Titanium White', short: 'White', code: 'PW6', temp: 'neutral', strength: 1,
@@ -16,14 +17,19 @@ const DEFINITIONS = [
     curve: (l) => 0.93 - 0.1 * bump(l, 380, 18),
   },
   {
-    id: 'cadyellowlight', name: 'Cadmium Yellow Light', short: 'Cool yellow', code: 'PY35', temp: 'cool', strength: 0.8,
-    note: 'Leans slightly green. Gives clean, fresh greens with a cool blue.',
-    curve: (l) => 0.05 + 0.86 * rise(l, 505, 10),
+    id: 'umber', name: 'Burnt Umber', short: 'Earth brown', code: 'PBr7', temp: 'earth', strength: 1,
+    note: 'A cool, dark brown. Dulls bright colors gently and, with Ultramarine, makes a lovely near-black.',
+    curve: (l) => 0.028 + 0.075 * rise(l, 615, 40) + 0.015 * rise(l, 540, 30),
   },
   {
     id: 'cadyellow', name: 'Cadmium Yellow Medium', short: 'Warm yellow', code: 'PY35', temp: 'warm', strength: 0.8,
     note: 'Leans orange. Gives bright oranges with a warm red.',
     curve: (l) => 0.04 + 0.88 * rise(l, 534, 10),
+  },
+  {
+    id: 'cadyellowlight', name: 'Cadmium Yellow Light', short: 'Cool yellow', code: 'PY35', temp: 'cool', strength: 0.8,
+    note: 'Leans slightly green. Gives clean, fresh greens with a cool blue.',
+    curve: (l) => 0.05 + 0.86 * rise(l, 505, 10),
   },
   {
     id: 'cadred', name: 'Cadmium Red Medium', short: 'Warm red', code: 'PR108', temp: 'warm', strength: 1,
@@ -44,11 +50,6 @@ const DEFINITIONS = [
     id: 'phthalo', name: 'Phthalo Blue', short: 'Cool blue', code: 'PB15:3', temp: 'cool', strength: 1.25,
     note: 'Leans green and is VERY strong. Add it in tiny amounts.',
     curve: (l) => 0.015 + 0.26 * bump(l, 462, 30) + 0.2 * bump(l, 510, 26),
-  },
-  {
-    id: 'umber', name: 'Burnt Umber', short: 'Earth brown', code: 'PBr7', temp: 'earth', strength: 1,
-    note: 'A cool, dark brown. Dulls bright colors gently and, with Ultramarine, makes a lovely near-black.',
-    curve: (l) => 0.028 + 0.075 * rise(l, 615, 40) + 0.015 * rise(l, 540, 30),
   },
 ];
 

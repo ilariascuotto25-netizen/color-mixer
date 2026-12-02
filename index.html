@@ -6,7 +6,7 @@
   <title>Mixy – Paint Color Mixing Tool for Beginners | Find Any Color Recipe</title>
   <meta name="description" content="Learn to mix any paint color from a split-primary palette: white, burnt umber and a warm and cool yellow, red and blue. Mix on a virtual palette, get recipes in parts, and pick colors from your reference photos.">
   <meta name="keywords" content="color mixing, paint mixing chart, how to mix paint colors, split primary palette, acrylic, oil painting, watercolor, color recipe, beginner painting">
-  <meta name="theme-color" content="#E879F9">
+  <meta name="theme-color" content="#FF7A59">
   <meta name="robots" content="index, follow">
 
   <!-- Open Graph / social -->
@@ -43,14 +43,18 @@
     <div class="wrap header-inner">
       <a class="logo" href="#top" aria-label="Mixy home">
         <svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true">
-          <path d="M20 3C9 3 3 11 3 20s7 17 15 17c3 0 4-2 3-4s0-5 3-5h5c5 0 8-4 8-9C37 10 30 3 20 3z" fill="#FDF4FF" stroke="#1E1B4B" stroke-width="2.5"/>
-          <circle cx="12" cy="17" r="3.2" fill="#E879F9"/><circle cx="19" cy="10.5" r="3.2" fill="#FBBF24"/>
-          <circle cx="27.5" cy="13" r="3.2" fill="#38BDF8"/><circle cx="11.5" cy="26" r="3.2" fill="#1E1B4B"/>
+          <path d="M20 3C9 3 3 11 3 20s7 17 15 17c3 0 4-2 3-4s0-5 3-5h5c5 0 8-4 8-9C37 10 30 3 20 3z" fill="#FFF8F1" stroke="#2B1B3D" stroke-width="2.5"/>
+          <circle cx="12" cy="17" r="3.2" fill="#FF7A59"/><circle cx="19" cy="10.5" r="3.2" fill="#FACC15"/>
+          <circle cx="27.5" cy="13" r="3.2" fill="#2DD4BF"/><circle cx="11.5" cy="26" r="3.2" fill="#2B1B3D"/>
         </svg>
         <span>Mixy</span>
       </a>
-      <nav aria-label="Main">
-        <ul class="nav-list">
+      <nav aria-label="Main" class="site-nav">
+        <button type="button" class="menu-btn" popovertarget="site-menu" aria-label="Open menu">
+          <span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Menu</span>
+        </button>
+        <ul class="nav-list" id="site-menu" popover>
           <li><a href="#mixer">Mix</a></li>
           <li><a href="#match">Find a recipe</a></li>
           <li><a href="#chart">Chart</a></li>
@@ -66,7 +70,7 @@
       <div class="wrap hero-inner">
         <div class="hero-copy">
           <p class="eyebrow">Color mixing, made friendly</p>
-          <h1 id="hero-title">Mix <span class="hl hl-pink">any</span> color from just <span class="hl hl-blue">8 tubes</span></h1>
+          <h1 id="hero-title">Mix <span class="hl hl-primary">any</span> color from just <span class="hl hl-secondary">8 tubes</span></h1>
           <p class="lede">White, Burnt Umber, and a warm and a cool version of each primary. No black needed. Play on the palette, get a recipe for any color, or pick colors straight from a reference photo.</p>
           <div class="hero-cta">
             <a class="btn btn-primary" href="#match">Find a color recipe</a>
@@ -100,7 +104,7 @@
             </div>
             <div class="mix-info">
               <p class="mix-name" id="mix-name">Nothing mixed yet</p>
-              <p class="mix-hex"><code id="mix-hex">–</code></p>
+              <p class="mix-hex" id="mix-hex-row" hidden><code id="mix-hex"></code></p>
               <p class="mix-recipe" id="mix-recipe"></p>
             </div>
             <div class="mix-actions">

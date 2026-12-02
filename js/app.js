@@ -91,7 +91,8 @@ function updateMix() {
     swatch.style.background = '';
     swatch.setAttribute('aria-label', 'Empty palette');
     $('#mix-name').textContent = 'Nothing mixed yet';
-    $('#mix-hex').textContent = '–';
+    $('#mix-hex').textContent = '';
+    $('#mix-hex-row').hidden = true;
     $('#mix-recipe').textContent = '';
     return;
   }
@@ -101,6 +102,7 @@ function updateMix() {
   swatch.setAttribute('aria-label', `Mixed color: ${name}, ${result.hex}`);
   $('#mix-name').textContent = name;
   $('#mix-hex').textContent = result.hex;
+  $('#mix-hex-row').hidden = false;
   $('#mix-recipe').textContent = recipe;
   announce(`Mix is now ${name}, ${result.hex}.`);
 }
@@ -475,19 +477,23 @@ function renderPhotoPalette(colors) {
    ========================================================================== */
 function initChart() {
   const table = $('#chart-table');
+  // Same order as the palette, except the earth brown sits at the end of the chart.
+  const order = [...PAINTS.filter((p) => p.temp !== 'earth'), ...PAINTS.filter((p) => p.temp === 'earth')];
   const headRow = el('tr', {}, el('td'));
-  for (const p of PAINTS) {
+  for (const p of order) {
     const dot = el('span', { className: 'chart-head-dot' });
     dot.style.background = p.hex;
-    const th = el('th', { scope: 'col' }, el('span', {}, [dot, p.name]));
+    const th = el('th', { scope: 'col' }, el('span', {}, [dot, el('span', { className: 'chart-name', textContent: p.name })]));
     headRow.append(th);
   }
   table.append(el('thead', {}, headRow));
 
   const body = el('tbody');
-  for (const a of PAINTS) {
-    const row = el('tr', {}, el('th', { scope: 'row', textContent: a.name }));
-    for (const b of PAINTS) {
+  for (const a of order) {
+    const rowDot = el('span', { className: 'chart-head-dot' });
+    rowDot.style.background = a.hex;
+    const row = el('tr', {}, el('th', { scope: 'row' }, [el('span', { className: 'chart-name', textContent: a.name }), rowDot]));
+    for (const b of order) {
       const same = a.id === b.id;
       const recipe = same ? { [a.id]: 1 } : { [a.id]: 1, [b.id]: 1 };
       const hex = same ? a.hex : mix(recipe).hex;
@@ -702,7 +708,34 @@ function initHero() {
   });
 }
 
+/* ==========================================================================
+   Mobile menu (native popover, with a class-toggle fallback)
+   ========================================================================== */
+function initNav() {
+  const menu = $('#site-menu');
+  const btn = $('.menu-btn');
+  const supported = typeof menu.showPopover === 'function';
+  const setOpen = (open) => {
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  };
+  setOpen(false);
+
+  if (supported) {
+    menu.addEventListener('toggle', (e) => setOpen(e.newState === 'open'));
+  } else {
+    menu.removeAttribute('popover');
+    menu.classList.add('no-popover');
+    btn.addEventListener('click', () => setOpen(menu.classList.toggle('is-open')));
+  }
+  menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => {
+    if (supported && menu.matches(':popover-open')) menu.hidePopover();
+    else if (menu.classList.contains('is-open')) setOpen(menu.classList.toggle('is-open'));
+  }));
+}
+
 /* ---------- Boot ---------- */
+initNav();
 initHero();
 initMixer();
 initMatch();

@@ -37,5 +37,5 @@ export function describe(hex) {
 /** Pick readable text colour for a background. */
 export function inkFor(hex) {
   const [L] = rgbToOklch(hexToRgb(hex));
-  return L > 0.66 ? '#1E1B4B' : '#FFFFFF';
+  return L > 0.66 ? '#2B1B3D' : '#FFFFFF';
 }
