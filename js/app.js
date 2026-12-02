@@ -1,0 +1,538 @@
+import { PAINTS, PAINT_BY_ID, mix } from './paints.js';
+import { findRecipes } from './solver.js';
+import { describe, inkFor } from './describe.js';
+import { isHex, rgbToHex, rgbToXyz, xyzToLab } from './spectral.js';
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const el = (tag, props = {}, children = []) => {
+  const node = Object.assign(document.createElement(tag), props);
+  for (const c of [].concat(children)) if (c != null) node.append(c);
+  return node;
+};
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const debounce = (fn, ms) => {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+};
+const STRONG = new Set(['phthalo', 'black']);
+
+/* ==========================================================================
+   1. Mixing palette
+   ========================================================================== */
+const parts = Object.fromEntries(PAINTS.map((p) => [p.id, 0]));
+const MAX_PARTS = 40;
+
+function renderPaints() {
+  const list = $('#paint-list');
+  for (const p of PAINTS) {
+    const nameId = `paint-${p.id}-name`;
+    const out = el('output', { id: `count-${p.id}`, value: '0', textContent: '0' });
+    out.setAttribute('aria-live', 'off');
+    const minus = el('button', { type: 'button', textContent: '−', disabled: true });
+    const plus = el('button', { type: 'button', textContent: '+' });
+    minus.setAttribute('aria-label', `Remove one part of ${p.name}`);
+    plus.setAttribute('aria-label', `Add one part of ${p.name}`);
+    minus.addEventListener('click', () => setPart(p.id, parts[p.id] - 1));
+    plus.addEventListener('click', () => setPart(p.id, parts[p.id] + 1));
+
+    const li = el('li', { className: 'paint', id: `paint-${p.id}`, title: p.note }, [
+      el('span', { className: 'paint-blob', ariaHidden: 'true' }),
+      el('span', { className: 'paint-text' }, [
+        el('span', { className: 'paint-name', id: nameId, textContent: p.name }),
+        el('span', { className: 'paint-meta' }, [
+          el('span', { className: `temp temp-${p.temp}`, textContent: p.temp === 'neutral' ? p.short : p.temp }),
+          el('span', { textContent: p.code }),
+        ]),
+      ]),
+      el('span', { className: 'stepper', role: 'group' }, [minus, out, plus]),
+    ]);
+    li.querySelector('.stepper').setAttribute('aria-labelledby', nameId);
+    li.style.setProperty('--paint', p.hex);
+    li.querySelector('.paint-blob').setAttribute('aria-hidden', 'true');
+    list.append(li);
+  }
+}
+
+function setPart(id, n) {
+  parts[id] = Math.max(0, Math.min(MAX_PARTS, n));
+  updateMix();
+}
+
+function setAllParts(next) {
+  for (const p of PAINTS) parts[p.id] = next[p.id] || 0;
+  updateMix();
+}
+
+const recipeText = (entries) => entries
+  .filter(([, n]) => n > 0)
+  .sort((a, b) => b[1] - a[1])
+  .map(([id, n]) => `${plural(n, 'part')} ${PAINT_BY_ID[id].name}`)
+  .join(' + ');
+
+const announce = debounce((text) => { $('#mix-live').textContent = text; }, 500);
+
+function updateMix() {
+  for (const p of PAINTS) {
+    const n = parts[p.id];
+    const out = $(`#count-${p.id}`);
+    out.value = out.textContent = String(n);
+    const li = $(`#paint-${p.id}`);
+    li.classList.toggle('is-active', n > 0);
+    li.querySelector('button').disabled = n === 0;
+    li.querySelectorAll('button')[1].disabled = n >= MAX_PARTS;
+  }
+
+  const result = mix(parts);
+  const swatch = $('#mix-swatch');
+  $('#mix-save').disabled = !result;
+  $('#mix-empty').hidden = !!result;
+
+  if (!result) {
+    swatch.style.background = '';
+    swatch.setAttribute('aria-label', 'Empty palette');
+    $('#mix-name').textContent = 'Nothing mixed yet';
+    $('#mix-hex').textContent = '–';
+    $('#mix-recipe').textContent = '';
+    return;
+  }
+  const name = describe(result.hex);
+  const recipe = recipeText(Object.entries(parts));
+  swatch.style.background = result.hex;
+  swatch.setAttribute('aria-label', `Mixed color: ${name}, ${result.hex}`);
+  $('#mix-name').textContent = name;
+  $('#mix-hex').textContent = result.hex;
+  $('#mix-recipe').textContent = recipe;
+  announce(`Mix is now ${name}, ${result.hex}.`);
+}
+
+/* Saved swatches (kept in this browser only) */
+const STORE_KEY = 'mixy.swatches.v1';
+const loadSaved = () => {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch { return []; }
+};
+let saved = loadSaved();
+
+function persist() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(saved)); } catch { /* storage full or blocked */ }
+  renderSaved();
+}
+
+function renderSaved() {
+  const list = $('#saved-list');
+  list.replaceChildren();
+  $('#saved-wrap').hidden = saved.length === 0;
+  saved.forEach((s, i) => {
+    const name = describe(s.hex);
+    const chip = el('button', { type: 'button', className: 'saved-chip', title: `${name} ${s.hex}` });
+    chip.style.background = s.hex;
+    chip.setAttribute('aria-label', `Load saved ${name}, ${s.hex}`);
+    chip.addEventListener('click', () => setAllParts(s.parts));
+    const remove = el('button', { type: 'button', className: 'saved-remove', textContent: '×' });
+    remove.setAttribute('aria-label', `Delete saved ${name}`);
+    remove.addEventListener('click', () => { saved.splice(i, 1); persist(); $('#mix-save').focus(); });
+    list.append(el('li', {}, [chip, remove]));
+  });
+}
+
+function initMixer() {
+  renderPaints();
+  $('#mix-reset').addEventListener('click', () => setAllParts({}));
+  $('#mix-save').addEventListener('click', () => {
+    const result = mix(parts);
+    if (!result) return;
+    saved.unshift({ hex: result.hex, parts: { ...parts } });
+    saved = saved.slice(0, 24);
+    persist();
+    $('#mix-live').textContent = `Saved ${describe(result.hex)} to your swatches.`;
+  });
+  renderSaved();
+  updateMix();
+}
+
+/* ==========================================================================
+   2. Recipe finder
+   ========================================================================== */
+let currentTarget = null;
+
+function stepsFor(recipe) {
+  const [base, ...rest] = recipe.parts;
+  const steps = [`Start with ${plural(base.amount, 'part')} of ${base.paint.name}.`];
+  for (const { paint, amount } of rest) {
+    const touch = base.amount / amount >= 10;
+    let line = touch
+      ? `Add just a touch (${plural(amount, 'part')}) of ${paint.name} and mix well.`
+      : `Add ${plural(amount, 'part')} of ${paint.name} a little at a time, mixing between additions.`;
+    if (STRONG.has(paint.id)) line += ' It\'s very strong, so go slowly.';
+    steps.push(line);
+  }
+  steps.push(recipe.quality.level === 1
+    ? 'This is as close as these 8 paints can get. A ready-made tube of this color may help.'
+    : 'Compare a dab with your target and fine-tune by eye.');
+  return steps;
+}
+
+function renderRecipes(target, recipes) {
+  const list = $('#recipes');
+  list.replaceChildren();
+  recipes.forEach((r, i) => {
+    const name = describe(r.hex);
+    const dot = el('div', { className: 'compare-dot', role: 'img' }, [
+      el('span'), el('span'),
+    ]);
+    dot.children[0].style.background = target;
+    dot.children[1].style.background = r.hex;
+    dot.setAttribute('aria-label', `Left half: your target ${target}. Right half: this mix, ${name} ${r.hex}.`);
+
+    const meter = el('span', { className: 'meter', ariaHidden: 'true' });
+    meter.setAttribute('aria-hidden', 'true');
+    for (let m = 1; m <= 4; m++) meter.append(el('i', { className: m <= r.quality.level ? 'on' : '' }));
+
+    const partsList = el('ul', { className: 'parts' }, r.parts.map(({ paint, amount }) => {
+      const d = el('span', { className: 'part-dot' });
+      d.style.background = paint.hex;
+      return el('li', { className: 'part' }, [d, el('strong', { textContent: amount }), ` ${paint.name}`]);
+    }));
+    partsList.setAttribute('aria-label', 'Ingredients in parts');
+
+    const steps = el('ol', { className: 'steps' }, stepsFor(r).map((s) => el('li', { textContent: s })));
+    const load = el('button', { type: 'button', className: 'btn btn-small btn-ghost', textContent: 'Try it on the palette' });
+    load.addEventListener('click', () => {
+      setAllParts(Object.fromEntries(r.parts.map(({ paint, amount }) => [paint.id, amount])));
+      $('#mixer').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      $('#mix-swatch').focus({ preventScroll: true });
+    });
+
+    list.append(el('li', { className: 'recipe' }, [
+      el('div', { className: 'recipe-top' }, [
+        dot,
+        el('div', { className: 'recipe-head' }, [
+          el('p', { className: 'recipe-rank', textContent: i === 0 ? 'Best match' : `Option ${i + 1}` }),
+          el('p', { className: 'recipe-quality' }, [meter, r.quality.label]),
+          el('p', { className: 'recipe-de', textContent: `${name} · ${r.hex} · difference ${r.deltaE.toFixed(1)} ΔE` }),
+        ]),
+      ]),
+      partsList,
+      el('details', { open: i === 0 }, [el('summary', { textContent: 'How to mix it' }), steps]),
+      load,
+    ]));
+  });
+  list.setAttribute('aria-busy', 'false');
+}
+
+const solve = debounce((hex) => {
+  // Let the "busy" state paint before the ~30 ms search runs.
+  setTimeout(() => {
+    if (hex !== currentTarget) return;
+    renderRecipes(hex, findRecipes(hex));
+  }, 16);
+}, 140);
+
+function setTarget(hex, { from } = {}) {
+  hex = rgbToHex(hexToRgbSafe(hex));
+  if (hex === currentTarget) return;
+  currentTarget = hex;
+  $('#target-swatch').style.background = hex;
+  $('#target-name').textContent = describe(hex);
+  if (from !== 'picker') $('#target-color').value = hex.toLowerCase();
+  if (from !== 'text') {
+    $('#target-hex').value = hex;
+    setHexError(false);
+  }
+  $('#recipes').setAttribute('aria-busy', 'true');
+  solve(hex);
+}
+
+function hexToRgbSafe(hex) {
+  let h = hex.replace('#', '');
+  if (h.length === 3) h = [...h].map((c) => c + c).join('');
+  const n = parseInt(h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function setHexError(on) {
+  const input = $('#target-hex');
+  const help = $('#hex-help');
+  input.setAttribute('aria-invalid', String(on));
+  help.classList.toggle('is-error', on);
+  help.textContent = on ? 'That doesn\'t look like a hex code. Try #6B8E23.' : 'Hex code like #6B8E23';
+}
+
+function initMatch() {
+  $('#target-color').addEventListener('input', (e) => setTarget(e.target.value, { from: 'picker' }));
+  $('#target-hex').addEventListener('input', (e) => {
+    const v = e.target.value.trim();
+    if (isHex(v) && (v.replace('#', '').length === 6 || v.replace('#', '').length === 3)) {
+      setHexError(false);
+      setTarget(v.startsWith('#') ? v : `#${v}`, { from: 'text' });
+    }
+  });
+  $('#target-hex').addEventListener('change', (e) => {
+    const v = e.target.value.trim();
+    if (!isHex(v)) setHexError(true);
+    else { setHexError(false); e.target.value = currentTarget; }
+  });
+  setTarget($('#target-color').value);
+}
+
+/* ==========================================================================
+   Reference photo
+   ========================================================================== */
+const photo = { canvas: null, ctx: null, x: 0.5, y: 0.5 };
+
+function initPhoto() {
+  photo.canvas = $('#photo-canvas');
+  photo.ctx = photo.canvas.getContext('2d', { willReadFrequently: true });
+  const input = $('#photo-input');
+  const drop = $('#dropzone');
+
+  input.addEventListener('change', () => input.files[0] && loadPhoto(input.files[0]));
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('is-over'); }));
+  ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('is-over'); }));
+  drop.addEventListener('drop', (e) => {
+    const file = [...e.dataTransfer.files].find((f) => f.type.startsWith('image/'));
+    if (file) loadPhoto(file);
+  });
+
+  photo.canvas.addEventListener('click', (e) => {
+    const rect = photo.canvas.getBoundingClientRect();
+    moveCrosshair((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+    sampleAtCrosshair();
+  });
+  photo.canvas.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 0.05 : 0.01;
+    const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    if (moves[e.key]) {
+      e.preventDefault();
+      moveCrosshair(photo.x + moves[e.key][0], photo.y + moves[e.key][1]);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      sampleAtCrosshair();
+    }
+  });
+}
+
+function loadPhoto(file) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const scale = Math.min(1, 1200 / img.width, 1200 / img.height);
+    photo.canvas.width = Math.round(img.width * scale);
+    photo.canvas.height = Math.round(img.height * scale);
+    photo.ctx.drawImage(img, 0, 0, photo.canvas.width, photo.canvas.height);
+    URL.revokeObjectURL(url);
+    $('#photo-stage').hidden = false;
+    moveCrosshair(0.5, 0.5);
+    renderPhotoPalette(extractPalette(6));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); alert('Sorry, that file could not be opened as an image.'); };
+  img.src = url;
+}
+
+function moveCrosshair(x, y) {
+  photo.x = Math.min(1, Math.max(0, x));
+  photo.y = Math.min(1, Math.max(0, y));
+  const ch = $('#crosshair');
+  ch.style.left = `${photo.x * 100}%`;
+  ch.style.top = `${photo.y * 100}%`;
+}
+
+function sampleAtCrosshair() {
+  const { canvas, ctx } = photo;
+  const r = Math.max(2, Math.round(canvas.width / 300));
+  const cx = Math.round(photo.x * (canvas.width - 1));
+  const cy = Math.round(photo.y * (canvas.height - 1));
+  const x0 = Math.max(0, cx - r), y0 = Math.max(0, cy - r);
+  const w = Math.min(canvas.width - x0, r * 2 + 1), h = Math.min(canvas.height - y0, r * 2 + 1);
+  const { data } = ctx.getImageData(x0, y0, w, h);
+  let R = 0, G = 0, B = 0, n = 0;
+  for (let i = 0; i < data.length; i += 4) { R += data[i]; G += data[i + 1]; B += data[i + 2]; n++; }
+  const hex = rgbToHex([R / n, G / n, B / n].map(Math.round));
+  document.querySelectorAll('#photo-palette button').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  setTarget(hex, { from: 'photo' });
+}
+
+/** Simple k-means in CIELAB on a downsampled copy of the photo. */
+function extractPalette(k) {
+  const { canvas } = photo;
+  const s = Math.min(1, 90 / Math.max(canvas.width, canvas.height));
+  const w = Math.max(1, Math.round(canvas.width * s)), h = Math.max(1, Math.round(canvas.height * s));
+  const small = el('canvas', { width: w, height: h }).getContext('2d', { willReadFrequently: true });
+  small.drawImage(canvas, 0, 0, w, h);
+  const { data } = small.getImageData(0, 0, w, h);
+
+  const px = [];
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue;
+    const rgb = [data[i], data[i + 1], data[i + 2]];
+    px.push({ rgb, lab: xyzToLab(rgbToXyz(rgb)) });
+  }
+  if (!px.length) return [];
+  const dist = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+
+  // Farthest-point initialisation: deterministic and spreads the centres out.
+  const centers = [px[Math.floor(px.length / 2)].lab.slice()];
+  while (centers.length < Math.min(k, px.length)) {
+    let far = px[0], farD = -1;
+    for (const p of px) {
+      const d = Math.min(...centers.map((c) => dist(p.lab, c)));
+      if (d > farD) { farD = d; far = p; }
+    }
+    centers.push(far.lab.slice());
+  }
+
+  let groups = [];
+  for (let iter = 0; iter < 12; iter++) {
+    groups = centers.map(() => ({ lab: [0, 0, 0], rgb: [0, 0, 0], n: 0 }));
+    for (const p of px) {
+      let best = 0, bestD = Infinity;
+      centers.forEach((c, ci) => { const d = dist(p.lab, c); if (d < bestD) { bestD = d; best = ci; } });
+      const g = groups[best];
+      for (let j = 0; j < 3; j++) { g.lab[j] += p.lab[j]; g.rgb[j] += p.rgb[j]; }
+      g.n++;
+    }
+    groups.forEach((g, ci) => { if (g.n) centers[ci] = g.lab.map((v) => v / g.n); });
+  }
+
+  return groups
+    .filter((g) => g.n > px.length * 0.02)
+    .sort((a, b) => b.n - a.n)
+    .map((g) => ({ hex: rgbToHex(g.rgb.map((v) => Math.round(v / g.n))), share: g.n / px.length }));
+}
+
+function renderPhotoPalette(colors) {
+  const list = $('#photo-palette');
+  list.replaceChildren();
+  $('#photo-palette-wrap').hidden = colors.length === 0;
+  colors.forEach((c, i) => {
+    const name = describe(c.hex);
+    const b = el('button', { type: 'button', title: `${name} ${c.hex} (${Math.round(c.share * 100)}% of the photo)` });
+    b.style.background = c.hex;
+    b.setAttribute('aria-label', `Use ${name}, ${c.hex}, about ${Math.round(c.share * 100)}% of the photo`);
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      list.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+      b.setAttribute('aria-pressed', 'true');
+      setTarget(c.hex, { from: 'photo' });
+    });
+    list.append(el('li', {}, b));
+    if (i === 0) b.click();
+  });
+}
+
+/* ==========================================================================
+   3. Mixing chart
+   ========================================================================== */
+function initChart() {
+  const table = $('#chart-table');
+  const headRow = el('tr', {}, el('td'));
+  for (const p of PAINTS) {
+    const dot = el('span', { className: 'chart-head-dot' });
+    dot.style.background = p.hex;
+    const th = el('th', { scope: 'col' }, el('span', {}, [dot, p.name]));
+    headRow.append(th);
+  }
+  table.append(el('thead', {}, headRow));
+
+  const body = el('tbody');
+  for (const a of PAINTS) {
+    const row = el('tr', {}, el('th', { scope: 'row', textContent: a.name }));
+    for (const b of PAINTS) {
+      const same = a.id === b.id;
+      const recipe = same ? { [a.id]: 1 } : { [a.id]: 1, [b.id]: 1 };
+      const hex = same ? a.hex : mix(recipe).hex;
+      const name = describe(hex);
+      const cell = el('button', { type: 'button', className: `chart-cell${same ? ' is-pure' : ''}` });
+      cell.style.background = hex;
+      cell.title = same ? `${a.name}: ${name}` : `${a.name} + ${b.name}: ${name}`;
+      cell.setAttribute('aria-label', same
+        ? `${a.name} on its own, ${name}. Load into palette`
+        : `${a.name} plus ${b.name}, one to one: ${name}. Load into palette`);
+      cell.addEventListener('click', () => {
+        setAllParts(recipe);
+        $('#mixer').scrollIntoView({ behavior: 'smooth' });
+      });
+      row.append(el('td', {}, cell));
+    }
+    body.append(row);
+  }
+  table.append(body);
+}
+
+/* ==========================================================================
+   4. Learn: swatches computed with the same paint model
+   ========================================================================== */
+const parseRecipe = (str) => Object.fromEntries(str.split(',').map((s) => {
+  const [id, n] = s.split(':');
+  return [id.trim(), n ? Number(n) : 1];
+}));
+
+function initLearn() {
+  document.querySelectorAll('[data-swatches]').forEach((row) => {
+    row.setAttribute('role', 'list');
+    row.dataset.swatches.split(';').forEach((item) => {
+      const recipe = parseRecipe(item);
+      const hex = mix(recipe).hex;
+      const label = Object.keys(recipe).length === 1
+        ? PAINT_BY_ID[item].name
+        : `${recipeText(Object.entries(recipe))}: ${describe(hex)}`;
+      const sw = el('span', { title: label });
+      sw.setAttribute('role', 'listitem');
+      sw.setAttribute('aria-label', label);
+      sw.style.background = hex;
+      row.append(sw);
+    });
+  });
+
+  document.querySelectorAll('[data-mix]').forEach((span) => {
+    const recipe = parseRecipe(span.dataset.mix);
+    const hex = mix(recipe).hex;
+    span.style.background = hex;
+    span.style.color = inkFor(hex);
+    span.title = recipeText(Object.entries(recipe));
+  });
+
+  document.querySelectorAll('[data-ladder]').forEach((lad) => {
+    const id = lad.dataset.ladder;
+    const steps = [
+      { white: 8, [id]: 1 }, { white: 3, [id]: 1 }, { white: 1, [id]: 1 }, { [id]: 1 },
+      { [id]: 6, black: 1 }, { [id]: 2, black: 1 }, { [id]: 1, black: 1 },
+    ];
+    lad.setAttribute('role', 'img');
+    lad.setAttribute('aria-label', `${PAINT_BY_ID[id].name} from tints with white to shades with black`);
+    for (const s of steps) {
+      const sp = el('span', { title: recipeText(Object.entries(s)) });
+      sp.style.background = mix(s).hex;
+      lad.append(sp);
+    }
+  });
+}
+
+/* ==========================================================================
+   Hero: a little live demo of paint mixing
+   ========================================================================== */
+function initHero() {
+  const wrap = $('#hero-blobs');
+  const blobs = [
+    { paints: { lemon: 1 }, x: 4, y: 8, r: -8 },
+    { paints: { phthalo: 1 }, x: 38, y: 0, r: 10 },
+    { paints: { lemon: 5, phthalo: 1 }, x: 52, y: 28, mix: true, label: 'green!' },
+    { paints: { alizarin: 1 }, x: 6, y: 58, r: 6 },
+    { paints: { ultramarine: 1 }, x: 34, y: 68, r: -12 },
+    { paints: { cadyellow: 1 }, x: 70, y: 70, r: 4 },
+  ];
+  blobs.forEach((b, i) => {
+    const hex = mix(b.paints).hex;
+    const d = el('div', { className: `hero-blob${b.mix ? ' is-mix' : ''}`, textContent: b.label || '' });
+    Object.assign(d.style, { left: `${b.x}%`, top: `${b.y}%`, background: hex, color: inkFor(hex), animationDelay: `${i * -0.9}s` });
+    d.style.setProperty('--r', `${b.r || 0}deg`);
+    wrap.append(d);
+  });
+}
+
+/* ---------- Boot ---------- */
+initHero();
+initMixer();
+initMatch();
+initPhoto();
+initChart();
+initLearn();

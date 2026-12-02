@@ -1,0 +1,10 @@
+{
+  "name": "color-mixer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Paint colour mixing helper for beginners: split-primary palette, recipe finder and photo picker.",
+  "scripts": {
+    "start": "python3 -m http.server 5190"
+  }
+}

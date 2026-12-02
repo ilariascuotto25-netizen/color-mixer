@@ -1,0 +1,9 @@
+{
+  "name": "Mixy – Paint Color Mixer",
+  "short_name": "Mixy",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FDF4FF",
+  "theme_color": "#E879F9",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

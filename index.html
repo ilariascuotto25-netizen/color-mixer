@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mixy – Paint Color Mixing Tool for Beginners | Find Any Color Recipe</title>
+  <meta name="description" content="Learn to mix any paint color from a split-primary palette: black, white, and a warm and cool yellow, red and blue. Mix on a virtual palette, get recipes in parts, and pick colors from your reference photos.">
+  <meta name="keywords" content="color mixing, paint mixing chart, how to mix paint colors, split primary palette, acrylic, oil painting, watercolor, color recipe, beginner painting">
+  <meta name="theme-color" content="#E879F9">
+  <meta name="robots" content="index, follow">
+
+  <!-- Open Graph / social -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Mixy – Paint Color Mixing Tool">
+  <meta property="og:description" content="Find the paint recipe for any color with just 8 tubes: black, white, and warm + cool primaries. Works with your reference photos too.">
+  <meta name="twitter:card" content="summary">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Mixy – Paint Color Mixing Tool",
+    "applicationCategory": "DesignApplication",
+    "operatingSystem": "Any",
+    "description": "A beginner-friendly paint color mixer. Mix colors from a split-primary palette, get recipes for any target color, and sample colors from reference photos.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "featureList": ["Virtual paint palette", "Color recipe finder", "Pick colors from reference photos", "Color mixing chart", "Color theory lessons"]
+  }
+  </script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="logo" href="#top" aria-label="Mixy home">
+        <svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M20 3C9 3 3 11 3 20s7 17 15 17c3 0 4-2 3-4s0-5 3-5h5c5 0 8-4 8-9C37 10 30 3 20 3z" fill="#FDF4FF" stroke="#1E1B4B" stroke-width="2.5"/>
+          <circle cx="12" cy="17" r="3.2" fill="#E879F9"/><circle cx="19" cy="10.5" r="3.2" fill="#FBBF24"/>
+          <circle cx="27.5" cy="13" r="3.2" fill="#38BDF8"/><circle cx="11.5" cy="26" r="3.2" fill="#1E1B4B"/>
+        </svg>
+        <span>Mixy</span>
+      </a>
+      <nav aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="#mixer">Mix</a></li>
+          <li><a href="#match">Find a recipe</a></li>
+          <li><a href="#chart">Chart</a></li>
+          <li><a href="#learn">Learn</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow">Color mixing, made friendly</p>
+          <h1 id="hero-title">Mix <span class="hl hl-pink">any</span> color from just <span class="hl hl-blue">8 tubes</span></h1>
+          <p class="lede">Black, white, and a warm and a cool version of each primary. Play on the palette, get a recipe for any color, or pick colors straight from a reference photo.</p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#match">Find a color recipe</a>
+            <a class="btn btn-ghost" href="#mixer">Play with paint</a>
+          </div>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="hero-blobs" id="hero-blobs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mixer -->
+    <section class="section" id="mixer" aria-labelledby="mixer-title">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="step-badge">1</p>
+          <div>
+            <h2 id="mixer-title">Your mixing palette</h2>
+            <p>Add parts of each paint and watch the mix change. One part is roughly a pea-sized dab.</p>
+          </div>
+        </header>
+
+        <div class="mixer">
+          <ul class="paint-grid" id="paint-list" aria-label="Paints"></ul>
+
+          <div class="mix-card" aria-labelledby="mix-result-title">
+            <h3 id="mix-result-title" class="visually-hidden">Your mix</h3>
+            <div class="mix-swatch" id="mix-swatch" role="img" tabindex="-1" aria-label="Empty palette">
+              <span class="mix-empty" id="mix-empty">Add some paint 🎨</span>
+            </div>
+            <div class="mix-info">
+              <p class="mix-name" id="mix-name">Nothing mixed yet</p>
+              <p class="mix-hex"><code id="mix-hex">–</code></p>
+              <p class="mix-recipe" id="mix-recipe"></p>
+            </div>
+            <div class="mix-actions">
+              <button type="button" class="btn btn-small btn-ghost" id="mix-reset">Clean palette</button>
+              <button type="button" class="btn btn-small btn-secondary" id="mix-save" disabled>Save swatch</button>
+            </div>
+            <div class="saved" id="saved-wrap" hidden>
+              <h4>My swatches</h4>
+              <ul class="saved-list" id="saved-list"></ul>
+            </div>
+          </div>
+        </div>
+        <p class="visually-hidden" id="mix-live" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- Match -->
+    <section class="section section-tint" id="match" aria-labelledby="match-title">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="step-badge step-badge-blue">2</p>
+          <div>
+            <h2 id="match-title">Find the recipe for a color</h2>
+            <p>Choose a color, or pick one from your reference photo, and get the mixes that come closest.</p>
+          </div>
+        </header>
+
+        <div class="match-grid">
+          <div class="match-input">
+            <div class="target-card">
+              <div class="target-swatch" id="target-swatch"></div>
+              <div class="target-fields">
+                <label for="target-color" class="field-label">Target color</label>
+                <div class="field-row">
+                  <input type="color" id="target-color" value="#6B8E23" class="color-input">
+                  <input type="text" id="target-hex" value="#6B8E23" class="text-input" inputmode="text"
+                    autocomplete="off" spellcheck="false" maxlength="7" aria-describedby="hex-help">
+                </div>
+                <p class="field-help" id="hex-help">Hex code like #6B8E23</p>
+                <p class="target-name" id="target-name"></p>
+              </div>
+            </div>
+
+            <div class="photo-card">
+              <h3>From a reference photo</h3>
+              <div class="dropzone" id="dropzone">
+                <input type="file" id="photo-input" accept="image/*" class="visually-hidden">
+                <label for="photo-input" class="btn btn-secondary btn-small">Choose a photo</label>
+                <p>or drop it here. It stays on your device.</p>
+              </div>
+              <div class="photo-stage" id="photo-stage" hidden>
+                <canvas id="photo-canvas" tabindex="0" role="img"
+                  aria-label="Reference photo. Click to pick a color, or use the arrow keys and press Enter."></canvas>
+                <span class="crosshair" id="crosshair" aria-hidden="true"></span>
+              </div>
+              <div class="photo-palette-wrap" id="photo-palette-wrap" hidden>
+                <h4>Main colors in your photo</h4>
+                <ul class="photo-palette" id="photo-palette"></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="recipes-wrap">
+            <h3 class="recipes-title">Closest mixes</h3>
+            <ol class="recipes" id="recipes" aria-live="polite" aria-busy="false"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chart -->
+    <section class="section" id="chart" aria-labelledby="chart-title">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="step-badge step-badge-yellow">3</p>
+          <div>
+            <h2 id="chart-title">Mixing chart</h2>
+            <p>Every paint mixed 1:1 with every other one. Painters make one of these by hand. Click a square to load it into your palette.</p>
+          </div>
+        </header>
+        <div class="chart-scroll" tabindex="0" role="region" aria-label="Mixing chart, scrolls sideways">
+          <table class="chart" id="chart-table">
+            <caption class="visually-hidden">1:1 mixes of each pair of paints</caption>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Learn -->
+    <section class="section section-tint" id="learn" aria-labelledby="learn-title">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="step-badge">4</p>
+          <div>
+            <h2 id="learn-title">Color mixing basics</h2>
+            <p>A few ideas that make mixing much less frustrating.</p>
+          </div>
+        </header>
+
+        <div class="learn-grid">
+          <article class="learn-card">
+            <h3>Why two of each primary?</h3>
+            <p>No real paint is a perfect primary. Every yellow, red and blue <strong>leans</strong> toward a neighbor on the color wheel. Lemon Yellow leans green, Cadmium Yellow leans orange. Having a warm and a cool version of each lets you choose the lean you need.</p>
+            <div class="swatch-row" data-swatches="lemon;cadyellow;cadred;alizarin;ultramarine;phthalo"></div>
+          </article>
+
+          <article class="learn-card">
+            <h3>Clean vs. muddy mixes</h3>
+            <p>Mix the two paints that lean <strong>toward each other</strong> for a bright secondary. Mix two that lean away and you secretly add the third primary, which dulls the color.</p>
+            <dl class="compare">
+              <div><dt>Green</dt><dd><span data-mix="lemon:3,phthalo:1">clean</span><span data-mix="cadyellow:3,ultramarine:2">muddy</span></dd></div>
+              <div><dt>Orange</dt><dd><span data-mix="cadyellow:2,cadred:1">clean</span><span data-mix="lemon:2,alizarin:1">muddy</span></dd></div>
+              <div><dt>Violet</dt><dd><span data-mix="alizarin:1,ultramarine:2,white:1">clean</span><span data-mix="cadred:1,phthalo:1,white:1">muddy</span></dd></div>
+            </dl>
+          </article>
+
+          <article class="learn-card">
+            <h3>Tints, tones and shades</h3>
+            <p>White makes a <strong>tint</strong>, grey a <strong>tone</strong>, black a <strong>shade</strong>. Careful: black turns yellow into olive green, and white makes reds look pink and chalky.</p>
+            <div class="ladder" data-ladder="cadred"></div>
+            <div class="ladder" data-ladder="cadyellow"></div>
+          </article>
+
+          <article class="learn-card">
+            <h3>Darken with the opposite color</h3>
+            <p>For richer darks than black gives you, add a little of the <strong>complementary</strong> color. Ultramarine and a warm red or yellow make lovely deep browns and greys.</p>
+            <div class="swatch-row" data-swatches="cadred:3,ultramarine:2;cadyellow:2,alizarin:1,ultramarine:1;ultramarine:2,cadred:1,cadyellow:1,white:2;alizarin:1,phthalo:1"></div>
+          </article>
+
+          <article class="learn-card learn-card-wide">
+            <h3>Five habits that help</h3>
+            <ol class="tips">
+              <li><strong>Add dark to light,</strong> never the other way round. It takes a lot of white to fix a mix that's too dark.</li>
+              <li><strong>Strong paints go in tiny amounts.</strong> Phthalo Blue and black can take over a whole puddle.</li>
+              <li><strong>Mix more than you need.</strong> Matching a color a second time is hard.</li>
+              <li><strong>Test on scrap paper</strong> and compare it next to your reference. Acrylics usually dry a little darker.</li>
+              <li><strong>Treat recipes as a starting point.</strong> Real paints vary by brand, so finish the match by eye.</li>
+            </ol>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Made for painters who are just starting out. Colors are simulated with a spectral (Kubelka–Munk) pigment model, so they behave like paint, not like screen light. Real paints vary by brand.</p>
+    </div>
+  </footer>
+</body>
+</html>
