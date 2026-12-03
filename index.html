@@ -7,8 +7,11 @@
   <meta name="description" content="Free paint color mixer for beginners. Mix acrylic, oil or watercolor colors from 8 tubes, get recipes in simple parts and pick colors from your photos.">
   <meta name="keywords" content="paint color mixer, color mixing tool, paint color recipe, how to mix paint colors, paint mixing chart, split primary palette, acrylic, oil painting, watercolor, beginner painting">
   <meta name="robots" content="index, follow, max-image-preview:large">
-  <meta name="theme-color" content="#FF7A59">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#FFF8F1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17111F" media="(prefers-color-scheme: dark)">
+  <!-- Apply a saved light/dark choice before first paint (no flash) -->
+  <script>try{var t=localStorage.getItem('mixy.theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+  <meta name="color-scheme" content="light dark">
   <link rel="canonical" href="https://ilariascuotto25-netizen.github.io/color-mixer/">
 
   <!-- Open Graph (Facebook, LinkedIn, WhatsApp, Slack…) -->
@@ -112,10 +115,15 @@
         </button>
         <ul class="nav-list" id="site-menu" popover>
           <li><a href="#mixer">Mix</a></li>
-          <li><a href="#match">Find a recipe</a></li>
           <li><a href="#chart">Chart</a></li>
-          <li><a href="#learn">Learn</a></li>
+          <li><a href="learn.html">Learn</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="contact.html">Contact</a></li>
         </ul>
+        <button type="button" class="theme-toggle" aria-label="Dark mode" aria-pressed="false">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.8v2.6M12 19.6v2.6M4.2 4.2l1.9 1.9M17.9 17.9l1.9 1.9M1.8 12h2.6M19.6 12h2.6M4.2 19.8l1.9-1.9M17.9 6.1l1.9-1.9"/></svg>
+        </button>
       </nav>
     </div>
   </header>
@@ -291,6 +299,11 @@
           </div>
         </header>
 
+        <figure class="photo photo-banner">
+            <img src="images/palette-1200.webp" srcset="images/palette-640.webp 640w, images/palette-1200.webp 1200w" sizes="(max-width: 860px) 100vw, 1100px" width="1200" height="800" alt="A wooden painting palette crowded with dried, mixed paint colors" loading="lazy" decoding="async">
+            <figcaption>Photo by <a href="https://unsplash.com/photos/4re2O5dXgxc?utm_source=mixy&amp;utm_medium=referral">Nick Fewings</a> on <a href="https://unsplash.com/?utm_source=mixy&amp;utm_medium=referral">Unsplash</a></figcaption>
+          </figure>
+
         <div class="learn-grid">
           <article class="learn-card learn-card-wide part-card" id="what-is-a-part">
             <div>
@@ -324,8 +337,28 @@
   </main>
 
   <footer class="site-footer">
-    <div class="wrap">
-      <p>Made for painters who are just starting out. Colors are simulated with a spectral (Kubelka–Munk) pigment model, so they behave like paint, not like screen light. Real paints vary by brand.</p>
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <a class="logo logo-small" href="./" aria-label="Mixy home">
+          <svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M20 3C9 3 3 11 3 20s7 17 15 17c3 0 4-2 3-4s0-5 3-5h5c5 0 8-4 8-9C37 10 30 3 20 3z" fill="#FFF8F1" stroke="#2B1B3D" stroke-width="2.5"/>
+            <circle cx="12" cy="17" r="3.2" fill="#FF7A59"/><circle cx="19" cy="10.5" r="3.2" fill="#FACC15"/>
+            <circle cx="27.5" cy="13" r="3.2" fill="#2DD4BF"/><circle cx="11.5" cy="26" r="3.2" fill="#2B1B3D"/>
+          </svg>
+          <span>Mixy</span>
+        </a>
+        <p>A free paint color mixer for beginners.</p>
+      </div>
+      <nav aria-label="Footer">
+        <ul class="footer-links">
+          <li><a href="./#mixer">Mixer</a></li>
+          <li><a href="./#match">Find a recipe</a></li>
+          <li><a href="learn.html">Learn</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </nav>
+      <p class="footer-note">Colors are simulated with a spectral (Kubelka–Munk) pigment model, so they behave like paint, not like screen light. Real paints vary by brand.</p>
     </div>
   </footer>
 </body>

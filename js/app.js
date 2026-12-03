@@ -1,7 +1,7 @@
 import { PAINTS, PAINT_BY_ID, mix, pigmentName } from './paints.js';
 import { findRecipes } from './solver.js';
 import { describe, inkFor } from './describe.js';
-import { isHex, rgbToHex, rgbToXyz, xyzToLab } from './spectral.js';
+import { isHex, rgbToHex, rgbToXyz, xyzToLab, hexToRgb, WAVELENGTHS } from './spectral.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const el = (tag, props = {}, children = []) => {
@@ -747,6 +747,53 @@ function initLearn() {
     }
   });
 
+  // About page: reflectance curves of paints and a mix, drawn as an SVG chart.
+  document.querySelectorAll('[data-curves]').forEach((box) => {
+    const W = 400, H = 230, L = 34, R = 392, T = 14, B = 182;
+    const x = (nm) => L + ((nm - 380) / 350) * (R - L);
+    const y = (r) => B - r * (B - T);
+    const series = box.dataset.curves.split(';').map((item) => {
+      if (item.startsWith('mix:')) {
+        const recipe = parseRecipe(item.slice(4));
+        const m = mix(recipe);
+        return { name: `Mix (${recipeText(Object.entries(recipe))})`, hex: m.hex, R: m.R, isMix: true };
+      }
+      const p = PAINT_BY_ID[item];
+      return { name: p.name, hex: p.hex, R: p.R };
+    });
+    const path = (Rs) => Array.from(Rs, (r, i) => `${i ? 'L' : 'M'}${x(WAVELENGTHS[i]).toFixed(1)},${y(r).toFixed(1)}`).join('');
+    const stops = [[380, '#7B2CBF'], [450, '#2546F0'], [490, '#00A6D6'], [520, '#25B34B'], [570, '#F2E21B'], [600, '#F7941D'], [650, '#E6261F'], [730, '#8B0000']]
+      .map(([nm, c]) => `<stop offset="${((nm - 380) / 350).toFixed(3)}" stop-color="${c}"/>`).join('');
+    const grid = [0.25, 0.5, 0.75, 1].map((v) => `<line x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}" class="cc-grid"/><text x="${L - 6}" y="${y(v) + 4}" class="cc-tick" text-anchor="end">${Math.round(v * 100)}%</text>`).join('');
+    const lines = series.map((s) => `<path d="${path(s.R)}" class="cc-under"/><path d="${path(s.R)}" class="cc-line${s.isMix ? ' cc-mix' : ''}" stroke="${s.hex}"/>`).join('');
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">
+      <defs><linearGradient id="cc-spectrum" x1="0" x2="1">${stops}</linearGradient></defs>
+      ${grid}<line x1="${L}" x2="${R}" y1="${B}" y2="${B}" class="cc-axis"/>
+      ${lines}
+      <rect x="${L}" y="${B + 8}" width="${R - L}" height="10" rx="5" fill="url(#cc-spectrum)"/>
+      <text x="${L}" y="${H - 8}" class="cc-tick">380 nm violet</text>
+      <text x="${R}" y="${H - 8}" class="cc-tick" text-anchor="end">red 730 nm</text>
+    </svg>`;
+    const legend = document.createElement('ul');
+    legend.className = 'cc-legend';
+    legend.setAttribute('aria-hidden', 'true');
+    for (const s of series) {
+      const dot = el('span', { className: 'part-dot' });
+      dot.style.background = s.hex;
+      legend.append(el('li', {}, [dot, s.name]));
+    }
+    box.after(legend);
+  });
+
+  // About page: naive screen mixing (averaging RGB) next to Mixy's paint mixing.
+  document.querySelectorAll('[data-rgb-vs-paint]').forEach((box) => {
+    const recipe = parseRecipe(box.dataset.rgbVsPaint);
+    const rgbs = Object.keys(recipe).map((id) => hexToRgb(PAINT_BY_ID[id].hex));
+    const avg = rgbs[0].map((_, c) => Math.round(rgbs.reduce((t, rgb) => t + rgb[c], 0) / rgbs.length));
+    box.querySelector('[data-kind="rgb"]').style.background = rgbToHex(avg);
+    box.querySelector('[data-kind="paint"]').style.background = mix(recipe).hex;
+  });
+
   // Custom ladders, e.g. a value scale: data-steps="white:1;white:3,umber:1;..."
   document.querySelectorAll('[data-steps]').forEach((lad) => {
     lad.setAttribute('role', 'img');
@@ -760,7 +807,6 @@ function initLearn() {
   });
 
   // Swatches with a name and a short recipe underneath: data-labeled="Name|recipe;..."
-  const SHORT = { white: 'White', umber: 'Umber', cadyellow: 'Cad. yellow', cadyellowlight: 'Cad. yellow light', cadred: 'Cad. red', magenta: 'Magenta', ultramarine: 'Ultramarine', phthalo: 'Phthalo' };
   document.querySelectorAll('[data-labeled]').forEach((list) => {
     for (const item of list.dataset.labeled.split(';')) {
       const [label, str] = item.split('|');
@@ -798,11 +844,11 @@ function initHero() {
   const stage = $('#hero-blobs');
   const art = stage.closest('.hero-art');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SHORT = { white: 'White', cadyellowlight: 'Cad. yellow light', cadyellow: 'Cad. yellow', cadred: 'Cad. red', magenta: 'Magenta', ultramarine: 'Ultramarine', phthalo: 'Phthalo blue' };
 
-  // The six primaries sit on a color wheel ring around a mixing bowl.
-  const ring = [
-    ['cadyellowlight', -90], ['cadyellow', -30], ['cadred', 30], ['magenta', 90], ['ultramarine', 150], ['phthalo', 210],
-  ];
+  // The six primaries in color-wheel order plus white, evenly spaced around the mixing bowl.
+  const ring = ['cadyellowlight', 'cadyellow', 'cadred', 'magenta', 'ultramarine', 'phthalo', 'white']
+    .map((id, i, all) => [id, -90 + (360 / all.length) * i]);
   const blobs = {};
   ring.forEach(([id, deg], i) => {
     const a = (deg * Math.PI) / 180;
@@ -823,10 +869,24 @@ function initHero() {
   stage.append(bowl);
   const bowlBody = bowl.querySelector('.hb-body');
 
+  // A marbled swirl of the incoming colors that settles into the real mix.
+  function swirl(colors) {
+    if (calm || colors.length < 2) return;
+    const [c1, c2] = colors;
+    const s = el('span', { className: 'hb-swirl' });
+    const from = Math.round(Math.random() * 360);
+    // Two soft spirals of each color, blurred so they read as paint folding together.
+    s.style.background = `radial-gradient(circle at 35% 40%, ${c2} 0 14%, transparent 34%), radial-gradient(circle at 66% 62%, ${c1} 0 12%, transparent 32%), conic-gradient(from ${from}deg, ${c1}, ${c2} 22%, ${c1} 45%, ${c2} 70%, ${c1})`;
+    bowlBody.append(s);
+    s.addEventListener('animationend', () => s.remove());
+  }
+
   let recipe = { cadyellowlight: 3, phthalo: 1 };
   let bowlHex = '#FFFFFF';
-  const paintBowl = () => {
+  const paintBowl = (incoming = []) => {
+    const before = bowlHex;
     bowlHex = mix(recipe)?.hex || '#FFFFFF';
+    swirl(incoming.length > 1 ? incoming : [before, ...incoming]);
     bowlBody.style.background = bowlHex;
   };
   paintBowl();
@@ -867,30 +927,47 @@ function initHero() {
 
   // Auto demo: two neighbours dive in and the bowl shows their mix.
   const demos = [
-    { cadyellowlight: 3, phthalo: 1 }, { cadyellow: 2, cadred: 1 }, { magenta: 1, ultramarine: 2 },
-    { cadyellow: 3, ultramarine: 1 }, { cadred: 2, cadyellowlight: 3 }, { phthalo: 1, magenta: 2 },
+    { cadyellowlight: 3, phthalo: 1 }, { white: 10, magenta: 1 }, { cadyellow: 2, cadred: 1 }, { white: 8, ultramarine: 1 },
+    { magenta: 1, ultramarine: 2 }, { white: 8, cadred: 1 }, { cadyellow: 3, ultramarine: 1 }, { phthalo: 1, magenta: 2 },
   ];
   let step = 0;
   let pausedUntil = 0;
   async function demo() {
     if (document.hidden || Date.now() < pausedUntil) return;
+    showHint();
     const next = demos[++step % demos.length];
     const [a, b] = Object.keys(next);
-    recipe = {};
     await Promise.all([pour(a), pour(b, 160)]);
     recipe = { ...next };
-    paintBowl();
+    paintBowl([PAINT_BY_ID[a].hex, PAINT_BY_ID[b].hex]);
   }
+
+  // A hint that the ring is playable. It shows while the demo plays, steps aside while
+  //    someone is pouring, and comes back when the demo takes over again.
+  const hint = el('div', { className: 'hero-hint' }, [el('span', { textContent: 'Pour a paint in!' })]);
+  hint.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 90 70" aria-hidden="true"><path d="M8 8 C 40 4, 70 18, 72 52" /><path d="M62 44 L72 56 L80 42" /></svg>');
+  art.append(hint);
+  const hideHint = () => hint.classList.add('is-gone');
+  const showHint = () => {
+    if (!hint.classList.contains('is-gone')) return;
+    hint.classList.remove('is-gone');
+    hint.style.animation = 'none';
+    void hint.offsetWidth;
+    hint.style.animation = '';
+  };
 
   // Click a paint to pour one part into the bowl yourself.
   async function userPour(id) {
+    hideHint();
     pausedUntil = Date.now() + 9000;
     await pour(id);
     const total = Object.values(recipe).reduce((t, n) => t + n, 0) || 0;
     recipe = total >= 12 ? { [id]: 1 } : { ...recipe, [id]: (recipe[id] || 0) + 1 };
-    paintBowl();
+    paintBowl([PAINT_BY_ID[id].hex]);
+    track('hero-pour', { paint: id });
   }
   bowl.addEventListener('click', () => {
+    hideHint();
     pausedUntil = Date.now() + 9000;
     recipe = {};
     paintBowl();
@@ -898,7 +975,7 @@ function initHero() {
   });
 
   if (calm) return;
-  setInterval(demo, 3200);
+  setInterval(demo, 3600);
 
   // Gentle parallax: blobs drift toward the pointer by different depths.
   art.addEventListener('pointermove', (e) => {
@@ -941,8 +1018,30 @@ function initNav() {
   }));
 }
 
+/* ==========================================================================
+   Light / dark theme toggle (the head script already applied a saved choice)
+   ========================================================================== */
+function initTheme() {
+  const btn = $('.theme-toggle');
+  if (!btn) return;
+  const root = document.documentElement;
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const current = () => root.dataset.theme || (systemDark.matches ? 'dark' : 'light');
+  const sync = () => btn.setAttribute('aria-pressed', String(current() === 'dark'));
+  sync();
+  systemDark.addEventListener('change', sync);
+  btn.addEventListener('click', () => {
+    const next = current() === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('mixy.theme', next); } catch { /* private mode */ }
+    sync();
+    track('theme-toggle', { theme: next });
+  });
+}
+
 /* ---------- Boot: each page only starts the parts it contains ---------- */
 initNav();
+initTheme();
 if ($('#hero-blobs')) initHero();
 if ($('#paint-list')) initMixer();
 if ($('#target-color')) initMatch();

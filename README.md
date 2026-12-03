@@ -11,8 +11,8 @@ A beginner-friendly color mixing tool for painters. Start from a split-primary p
 
 ## How the colors are simulated
 
-Screen colors mix like light (RGB), but paint mixes subtractively: blue + yellow in RGB gives grey,
-in paint it gives green. Mixy describes each paint with a spectral reflectance curve (380–730 nm) and
+Screen colors mix like light (RGB), but paint mixes subtractively: averaging blue and yellow on screen
+gives a pale in-between color, while real paint gives a deeper green. Mixy describes each paint with a spectral reflectance curve (380–730 nm) and
 mixes them with the Kubelka–Munk model, then converts to sRGB with the CIE 1931 observer.
 The recipe finder searches combinations of up to 4 paints and ranks them by CIEDE2000 difference.
 
@@ -33,6 +33,10 @@ Then open http://localhost:5190.
 ```
 index.html         page markup, SEO meta and structured data
 learn.html         full color mixing lessons page
+about.html         about Mixy and how the simulation works
+contact.html       contact form (posts to Google Forms, see js/contact.js)
+404.html           not-found page
+images/            photos as WebP, 640px and 1200px wide
 css/styles.css     design tokens and styles
 js/spectral.js     color science: CIE observer, Kubelka–Munk, Lab/OKLab, CIEDE2000
 js/paints.js       the 8 paints (reflectance curves, strength) and mix()
@@ -44,3 +48,13 @@ js/app.js          UI
 ## Deploy
 
 Works as-is on GitHub Pages: Settings → Pages → Deploy from branch → `main` / root.
+
+## Photo credits
+
+Photos from [Unsplash](https://unsplash.com), used under the [Unsplash License](https://unsplash.com/license):
+
+- Red, blue and yellow paint: [Andres Perez](https://unsplash.com/photos/se0GXEsgtPk) (Learn page)
+- Paint palette: [Nick Fewings](https://unsplash.com/photos/4re2O5dXgxc) (Home)
+- Sketchbook on a desk: [Rachael Gorjestani](https://unsplash.com/photos/X6CZGpJBi8U) (About)
+- Palette and palette knives: [Yimeng Zhao](https://unsplash.com/photos/WwwxAmnsoQ8) (About)
+- Brushes in a jar: [Debby Hudson](https://unsplash.com/photos/MzSqFPLo8CE) (Contact)

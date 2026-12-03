@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About Mixy – How the Paint Color Mixer Works</title>
+  <meta name="description" content="Why Mixy exists and how it simulates real paint: reflectance curves, Kubelka–Munk mixing, the recipe finder and what to expect from your own tubes.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#FFF8F1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17111F" media="(prefers-color-scheme: dark)">
+  <!-- Apply a saved light/dark choice before first paint (no flash) -->
+  <script>try{var t=localStorage.getItem('mixy.theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+  <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="https://ilariascuotto25-netizen.github.io/color-mixer/about.html">
+
+  <!-- Open Graph (Facebook, LinkedIn, WhatsApp, Slack…) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mixy">
+  <meta property="og:logo" content="https://ilariascuotto25-netizen.github.io/color-mixer/icon-512.png">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://ilariascuotto25-netizen.github.io/color-mixer/about.html">
+  <meta property="og:title" content="About Mixy – How the Paint Color Mixer Works">
+  <meta property="og:description" content="Why Mixy exists and how it simulates real paint: reflectance curves, Kubelka–Munk mixing, the recipe finder and what to expect from your own tubes.">
+  <meta property="og:image" content="https://ilariascuotto25-netizen.github.io/color-mixer/og-image.png?v=1">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mixy paint color mixer: a ring of eight paint blobs around a mixed green, with the headline Mix any color from just 8 tubes.">
+
+  <!-- X / Twitter -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="About Mixy – How the Paint Color Mixer Works">
+  <meta name="twitter:description" content="Why Mixy exists and how it simulates real paint: reflectance curves, Kubelka–Munk mixing, the recipe finder and what to expect from your own tubes.">
+  <meta name="twitter:image" content="https://ilariascuotto25-netizen.github.io/color-mixer/og-image.png?v=1">
+  <meta name="twitter:image:alt" content="Mixy paint color mixer: a ring of eight paint blobs around a mixed green, with the headline Mix any color from just 8 tubes.">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+
+  <!-- Speed: fonts load without blocking the first paint; JS modules are fetched in parallel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;700;800&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;700;800&display=swap"></noscript>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="modulepreload" href="js/spectral.js">
+  <link rel="modulepreload" href="js/paints.js">
+  <link rel="modulepreload" href="js/describe.js">
+  <script type="module" src="js/app.js"></script>
+  <!-- Umami analytics: cookieless; only counts visits on the live site, not local previews -->
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="97d9a877-a1b8-4d23-933c-e5b435dad523" data-domains="ilariascuotto25-netizen.github.io"></script>
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://ilariascuotto25-netizen.github.io/color-mixer/#website",
+      "name": "Mixy",
+      "url": "https://ilariascuotto25-netizen.github.io/color-mixer/",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "AboutPage",
+      "name": "About Mixy",
+      "url": "https://ilariascuotto25-netizen.github.io/color-mixer/about.html",
+      "description": "How Mixy simulates real paint mixing and why it was made.",
+      "isPartOf": {
+        "@id": "https://ilariascuotto25-netizen.github.io/color-mixer/#website"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Mixy",
+          "item": "https://ilariascuotto25-netizen.github.io/color-mixer/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "About",
+          "item": "https://ilariascuotto25-netizen.github.io/color-mixer/about.html"
+        }
+      ]
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="logo" href="./" aria-label="Mixy home">
+        <svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M20 3C9 3 3 11 3 20s7 17 15 17c3 0 4-2 3-4s0-5 3-5h5c5 0 8-4 8-9C37 10 30 3 20 3z" fill="#FFF8F1" stroke="#2B1B3D" stroke-width="2.5"/>
+          <circle cx="12" cy="17" r="3.2" fill="#FF7A59"/><circle cx="19" cy="10.5" r="3.2" fill="#FACC15"/>
+          <circle cx="27.5" cy="13" r="3.2" fill="#2DD4BF"/><circle cx="11.5" cy="26" r="3.2" fill="#2B1B3D"/>
+        </svg>
+        <span>Mixy</span>
+      </a>
+      <nav aria-label="Main" class="site-nav">
+        <button type="button" class="menu-btn" popovertarget="site-menu" aria-label="Open menu">
+          <span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Menu</span>
+        </button>
+        <ul class="nav-list" id="site-menu" popover>
+          <li><a href="./#mixer">Mix</a></li>
+          <li><a href="./#chart">Chart</a></li>
+          <li><a href="learn.html">Learn</a></li>
+          <li><a href="about.html" aria-current="page">About</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+        <button type="button" class="theme-toggle" aria-label="Dark mode" aria-pressed="false">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.8v2.6M12 19.6v2.6M4.2 4.2l1.9 1.9M17.9 17.9l1.9 1.9M1.8 12h2.6M19.6 12h2.6M4.2 19.8l1.9-1.9M17.9 6.1l1.9-1.9"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="section" aria-labelledby="about-title">
+      <div class="wrap">
+        <header class="section-head page-head">
+          <div>
+            <h1 id="about-title" class="page-title">About Mixy</h1>
+            <p>Mixy is a free paint color mixer for people who are just starting to paint. It turns "how do I get this color?" into a recipe you can follow on your palette.</p>
+          </div>
+        </header>
+
+        <article class="learn-card about-me" aria-labelledby="about-me-title">
+          <div class="about-me-mark" aria-hidden="true">
+            <span style="background:#FFEB00"></span><span style="background:#DB392D"></span><span style="background:#003ABB"></span>
+          </div>
+          <div>
+            <h2 id="about-me-title" class="card-title">Why I made Mixy</h2>
+            <p>Hi, I'm <strong>Ilaria</strong>: a product designer, vibe coder and former architect. I've always loved to draw, but painting always felt intimidating, especially color mixing.</p>
+            <p>So I mixed two of my passions and built a tool to help me learn how to paint. Mixy is that tool, and I hope it makes mixing feel a little less scary for you too.</p>
+          </div>
+          <figure class="photo photo-tilt">
+            <img src="images/sketchbook-1200.webp" srcset="images/sketchbook-640.webp 640w, images/sketchbook-1200.webp 1200w" sizes="(max-width: 860px) 100vw, 360px" width="1200" height="800" alt="A person sketching in a sketchbook on a wooden desk with pens and coffee" loading="lazy" decoding="async">
+            <figcaption>Photo by <a href="https://unsplash.com/photos/X6CZGpJBi8U?utm_source=mixy&amp;utm_medium=referral">Rachael Gorjestani</a> on <a href="https://unsplash.com/?utm_source=mixy&amp;utm_medium=referral">Unsplash</a></figcaption>
+          </figure>
+        </article>
+
+
+        <div class="about-grid">
+          <article class="learn-card about-sim" id="how-it-works">
+            <figure class="photo photo-inset">
+            <img src="images/palette-knives-1200.webp" srcset="images/palette-knives-640.webp 640w, images/palette-knives-1200.webp 1200w" sizes="(max-width: 860px) 100vw, 560px" width="1200" height="800" alt="An artist's palette of oil paints with palette knives on a workbench" loading="lazy" decoding="async">
+            <figcaption>Photo by <a href="https://unsplash.com/photos/WwwxAmnsoQ8?utm_source=mixy&amp;utm_medium=referral">Yimeng Zhao</a> on <a href="https://unsplash.com/?utm_source=mixy&amp;utm_medium=referral">Unsplash</a></figcaption>
+          </figure>
+            <h2 class="card-title">How the colors are simulated</h2>
+            <p>Your screen makes color by adding light, so averaging two screen colors gives a pale color halfway between them. Paint works the other way: every pigment <strong>absorbs</strong> some light and bounces back the rest. Mix two paints and their absorption adds up, so mixes get deeper, just like on a real palette.</p>
+            <ol class="about-steps">
+              <li><strong>Each paint has a reflectance curve:</strong> how much light it bounces back at every wavelength, from violet to red.</li>
+              <li><strong>Paints are mixed with the Kubelka–Munk model</strong>, the same physics paint chemists use, weighted by how strong each pigment is.</li>
+              <li><strong>The mixed curve is turned into the color your eye would see</strong>, using the standard CIE observer.</li>
+            </ol>
+          </article>
+
+          <figure class="learn-card about-figure">
+            <figcaption>
+              <strong>Cadmium Yellow Light + Phthalo Blue</strong>
+              <span>Reflectance from violet (380&nbsp;nm) to red (730&nbsp;nm). The mix keeps only the light both paints reflect, which is green.</span>
+            </figcaption>
+            <div class="curve-chart" data-curves="cadyellowlight;phthalo;mix:cadyellowlight:3,phthalo:1" role="img"
+              aria-label="Reflectance chart: yellow reflects green to red, blue reflects violet to green, and their mix reflects mostly green."></div>
+            <div class="rgb-vs-paint" data-rgb-vs-paint="cadyellowlight:1,phthalo:1">
+              <div><span class="rvp-swatch" data-kind="rgb"></span><p><strong>Screen mixing</strong> averages the colors: a pale, washed-out yellow-green.</p></div>
+              <div><span class="rvp-swatch" data-kind="paint"></span><p><strong>Paint mixing</strong> in Mixy: a deep green, like real paint.</p></div>
+            </div>
+          </figure>
+
+          <article class="learn-card">
+            <h2 class="card-title">How the recipe finder works</h2>
+            <p>When you choose a target color, Mixy tries thousands of combinations of up to four paints in whole-number parts, refines the most promising ones and ranks them by how different they look from your target. That difference is measured in <strong>ΔE</strong> (CIEDE2000), a standard score for how far apart two colors look to the human eye.</p>
+            <ul class="quality-list">
+              <li><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><strong>Spot on</strong> ΔE under 2.5: most people can't tell them apart</li>
+              <li><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><strong>Very close</strong> under 5</li>
+              <li><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></span><strong>Close</strong> under 10: adjust by eye</li>
+              <li><span class="meter" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span><strong>Outside the palette</strong> the nearest mix these 8 paints can make</li>
+            </ul>
+          </article>
+
+          <article class="learn-card">
+            <h2 class="card-title">Good to know</h2>
+            <ul class="tips">
+              <li><strong>Brands differ.</strong> The same pigment can look a little different from one maker to another.</li>
+              <li><strong>Screens differ too.</strong> A dim or very warm screen shifts every color you see here.</li>
+              <li><strong>Paint changes as it dries.</strong> Acrylics usually dry a little darker, watercolors lighter.</li>
+              <li><strong>Recipes are a starting point.</strong> Mix a small amount, compare it with your reference and adjust.</li>
+            </ul>
+          </article>
+
+          <article class="learn-card learn-card-wide about-privacy">
+            <h2 class="card-title">Your privacy</h2>
+            <div class="privacy-points">
+              <p><strong>Your photos stay on your device.</strong> Reference photos are read by your browser and never uploaded.</p>
+              <p><strong>Swatches and palettes are saved in your browser</strong>, not on a server. Clearing your browser data removes them.</p>
+              <p><strong>No cookies, no ads.</strong> Mixy counts visits with Umami, a privacy-friendly tool that doesn't collect personal data.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="learn-more">
+          <p>Questions, ideas or a color that just won't mix?</p>
+          <div class="learn-more-actions">
+            <a class="btn btn-primary" href="./#mixer" data-umami-event="about-open-palette">Open the mixer</a>
+            <a class="btn btn-ghost" href="contact.html" data-umami-event="about-contact">Get in touch</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <a class="logo logo-small" href="./" aria-label="Mixy home">
+          <svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M20 3C9 3 3 11 3 20s7 17 15 17c3 0 4-2 3-4s0-5 3-5h5c5 0 8-4 8-9C37 10 30 3 20 3z" fill="#FFF8F1" stroke="#2B1B3D" stroke-width="2.5"/>
+            <circle cx="12" cy="17" r="3.2" fill="#FF7A59"/><circle cx="19" cy="10.5" r="3.2" fill="#FACC15"/>
+            <circle cx="27.5" cy="13" r="3.2" fill="#2DD4BF"/><circle cx="11.5" cy="26" r="3.2" fill="#2B1B3D"/>
+          </svg>
+          <span>Mixy</span>
+        </a>
+        <p>A free paint color mixer for beginners.</p>
+      </div>
+      <nav aria-label="Footer">
+        <ul class="footer-links">
+          <li><a href="./#mixer">Mixer</a></li>
+          <li><a href="./#match">Find a recipe</a></li>
+          <li><a href="learn.html">Learn</a></li>
+          <li><a href="about.html">About</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </nav>
+      <p class="footer-note">Colors are simulated with a spectral (Kubelka–Munk) pigment model, so they behave like paint, not like screen light. Real paints vary by brand.</p>
+    </div>
+  </footer>
+</body>
+</html>
