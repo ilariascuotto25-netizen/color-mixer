@@ -9,6 +9,10 @@ const el = (tag, props = {}, children = []) => {
   for (const c of [].concat(children)) if (c != null) node.append(c);
   return node;
 };
+/** Umami custom events. Does nothing until the Umami script has loaded, and never sends personal data. */
+const track = (name, data) => {
+  try { window.umami?.track(name, data); } catch { /* analytics must never break the app */ }
+};
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const debounce = (fn, ms) => {
@@ -211,6 +215,7 @@ function renderPalettes() {
     copy.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(paletteRecipes(p));
+        track('copy-recipes', { colors: p.swatches.length });
         copy.textContent = 'Copied';
         say(`Recipes for ${p.name} copied.`);
       } catch {
@@ -227,6 +232,7 @@ function renderPalettes() {
         confirm: 'Delete palette',
       });
       if (!ok) return;
+      track('delete-palette');
       palettes = palettes.filter((x) => x.id !== p.id);
       persistPalettes();
       say(`Deleted ${p.name}.`);
@@ -277,6 +283,7 @@ function initPalettes() {
     input.value = '';
     setHelp(existing ? `Updated "${name}".` : `Saved "${name}". Your swatches are cleared for the next palette.`);
     say(`${existing ? 'Updated' : 'Saved'} palette ${name} with ${plural(swatches.length, 'color')}.`);
+    track('save-palette', { colors: swatches.length, updated: Boolean(existing) });
   });
 
   renderPalettes();
@@ -288,6 +295,7 @@ function initMixer() {
   $('#mix-save').addEventListener('click', () => {
     const result = mix(parts);
     if (!result) return;
+    track('save-swatch', { paints: Object.values(parts).filter((n) => n > 0).length });
     saved.unshift({ hex: result.hex, parts: { ...parts } });
     saved = saved.slice(0, 24);
     persist();
@@ -348,7 +356,10 @@ function renderRecipes(target, recipes) {
       ]),
     ]);
     tab.setAttribute('aria-controls', panelId);
-    tab.addEventListener('click', () => selectRecipe(i));
+    tab.addEventListener('click', (e) => {
+      selectRecipe(i);
+      if (e.isTrusted) track('recipe-tab', { option: i + 1 });
+    });
     tab.addEventListener('keydown', (e) => {
       const n = recipes.length;
       const next = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: n - 1 }[e.key];
@@ -379,6 +390,7 @@ function renderRecipes(target, recipes) {
     const steps = el('ol', { className: 'steps' }, stepsFor(r).map((s) => el('li', { textContent: s })));
     const load = el('button', { type: 'button', className: 'btn btn-small btn-ghost', textContent: 'Try it on the palette' });
     load.addEventListener('click', () => {
+      track('recipe-try-on-palette', { option: i + 1, quality: r.quality.label });
       setAllParts(Object.fromEntries(r.parts.map(({ paint, amount }) => [paint.id, amount])));
       $('#mixer').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       $('#mix-swatch').focus({ preventScroll: true });
@@ -459,6 +471,8 @@ function setHexError(on) {
 
 function initMatch() {
   $('#target-color').addEventListener('input', (e) => setTarget(e.target.value, { from: 'picker' }));
+  // 'change' fires once when the picker closes, so dragging doesn't send dozens of events.
+  $('#target-color').addEventListener('change', () => track('target-color', { source: 'picker' }));
   $('#target-hex').addEventListener('input', (e) => {
     const v = e.target.value.trim();
     if (isHex(v) && (v.replace('#', '').length === 6 || v.replace('#', '').length === 3)) {
@@ -469,7 +483,7 @@ function initMatch() {
   $('#target-hex').addEventListener('change', (e) => {
     const v = e.target.value.trim();
     if (!isHex(v)) setHexError(true);
-    else { setHexError(false); e.target.value = currentTarget; }
+    else { setHexError(false); e.target.value = currentTarget; track('target-color', { source: 'hex' }); }
   });
   setTarget($('#target-color').value);
 }
@@ -515,6 +529,7 @@ function loadPhoto(file) {
   const url = URL.createObjectURL(file);
   const img = new Image();
   img.onload = () => {
+    track('photo-upload');
     const scale = Math.min(1, 1200 / img.width, 1200 / img.height);
     photo.canvas.width = Math.round(img.width * scale);
     photo.canvas.height = Math.round(img.height * scale);
@@ -537,6 +552,7 @@ function moveCrosshair(x, y) {
 }
 
 function sampleAtCrosshair() {
+  track('photo-spot-pick');
   const { canvas, ctx } = photo;
   const r = Math.max(2, Math.round(canvas.width / 300));
   const cx = Math.round(photo.x * (canvas.width - 1));
@@ -609,7 +625,8 @@ function renderPhotoPalette(colors) {
     b.style.background = c.hex;
     b.setAttribute('aria-label', `Use ${name}, ${c.hex}, about ${Math.round(c.share * 100)}% of the photo`);
     b.setAttribute('aria-pressed', 'false');
-    b.addEventListener('click', () => {
+    b.addEventListener('click', (e) => {
+      if (e.isTrusted) track('photo-palette-pick');
       list.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
       b.setAttribute('aria-pressed', 'true');
       setTarget(c.hex, { from: 'photo' });
@@ -652,6 +669,7 @@ function initChart() {
         ? `${a.name} on its own, ${name}. Load into palette`
         : `${a.name} plus ${b.name}, one to one: ${name}. Load into palette`);
       cell.addEventListener('click', () => {
+        track('chart-mix', { mix: same ? a.id : `${a.id}+${b.id}` });
         setAllParts(recipe);
         $('#mixer').scrollIntoView({ behavior: 'smooth' });
       });
@@ -908,7 +926,10 @@ function initNav() {
   setOpen(false);
 
   if (supported) {
-    menu.addEventListener('toggle', (e) => setOpen(e.newState === 'open'));
+    menu.addEventListener('toggle', (e) => {
+      setOpen(e.newState === 'open');
+      if (e.newState === 'open') track('mobile-menu-open');
+    });
   } else {
     menu.removeAttribute('popover');
     menu.classList.add('no-popover');
