@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page not found | Mixy</title>
+  <meta name="description" content="This page doesn't exist. Head back to Mixy, the paint color mixer for beginners.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#FF7A59">
+  <meta name="color-scheme" content="light">
+
+  <!-- GitHub Pages serves this file for any missing URL, at any depth, so every path is absolute. -->
+  <link rel="icon" href="/color-mixer/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/color-mixer/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;700;800&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="/color-mixer/css/styles.css">
+  <script type="module" src="/color-mixer/js/app.js"></script>
+  <!-- Umami: counts 404 visits too, so broken links show up in the dashboard -->
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="97d9a877-a1b8-4d23-933c-e5b435dad523" data-domains="ilariascuotto25-netizen.github.io"></script>
+  <style>
+    .nf { min-height: calc(100vh - 68px - 120px); display: grid; place-items: center; padding: clamp(3rem, 8vw, 6rem) 0; }
+    .nf-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; align-items: center; }
+    .nf .nf-code { max-width: none; font: 700 clamp(4.5rem, 14vw, 8rem)/1 var(--font-display); color: var(--primary); -webkit-text-stroke: 3px var(--ink); text-shadow: 6px 6px 0 var(--ink); margin: 0 0 1rem; }
+    .nf h1 { font-size: clamp(2rem, 5vw, 3rem); }
+    .nf p { color: var(--ink-soft); font-size: 1.15rem; max-width: 34ch; }
+    .nf-actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.75rem; }
+    .nf-art { position: relative; aspect-ratio: 1; max-width: 360px; width: 100%; justify-self: center; }
+    .nf-art .hb { cursor: default; }
+    .nf-q { position: absolute; inset: 0; display: grid; place-items: center; font: 700 4.5rem var(--font-display); color: #fff; pointer-events: none; }
+    @media (max-width: 760px) {
+      .nf-inner { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+      .nf-art { max-width: 240px; order: -1; }
+      .nf-actions .btn { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="logo" href="/color-mixer/" aria-label="Mixy home">
+        <svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M20 3C9 3 3 11 3 20s7 17 15 17c3 0 4-2 3-4s0-5 3-5h5c5 0 8-4 8-9C37 10 30 3 20 3z" fill="#FFF8F1" stroke="#2B1B3D" stroke-width="2.5"/>
+          <circle cx="12" cy="17" r="3.2" fill="#FF7A59"/><circle cx="19" cy="10.5" r="3.2" fill="#FACC15"/>
+          <circle cx="27.5" cy="13" r="3.2" fill="#2DD4BF"/><circle cx="11.5" cy="26" r="3.2" fill="#2B1B3D"/>
+        </svg>
+        <span>Mixy</span>
+      </a>
+      <nav aria-label="Main" class="site-nav">
+        <button type="button" class="menu-btn" popovertarget="site-menu" aria-label="Open menu">
+          <span class="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Menu</span>
+        </button>
+        <ul class="nav-list" id="site-menu" popover>
+          <li><a href="/color-mixer/#mixer">Mix</a></li>
+          <li><a href="/color-mixer/#match">Find a recipe</a></li>
+          <li><a href="/color-mixer/#chart">Chart</a></li>
+          <li><a href="/color-mixer/learn.html">Learn</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="nf" aria-labelledby="nf-title">
+      <div class="wrap nf-inner">
+        <div>
+          <p class="nf-code" aria-hidden="true">404</p>
+          <h1 id="nf-title">This page got muddy</h1>
+          <p>Mix every paint together and you get mud. Follow a broken link and you get this page. Let's get you back to clean colors.</p>
+          <div class="nf-actions">
+            <a class="btn btn-primary" href="/color-mixer/" data-umami-event="404-home">Back to the mixer</a>
+            <a class="btn btn-ghost" href="/color-mixer/learn.html" data-umami-event="404-learn">Color mixing basics</a>
+          </div>
+        </div>
+
+        <!-- Three "muddy" mixes (every primary stirred together) around a question-mark blob -->
+        <div class="nf-art hero-blobs" aria-hidden="true">
+          <div class="hb" style="left:22%;top:26%;--d:.6"><div class="hb-move"><div class="hb-body" style="background:#244D46"></div></div></div>
+          <div class="hb" style="left:80%;top:30%;--d:.9"><div class="hb-move"><div class="hb-body" style="background:#71504B;animation-delay:-1.3s,-.7s"></div></div></div>
+          <div class="hb" style="left:30%;top:82%;--d:.7"><div class="hb-move"><div class="hb-body" style="background:#30484D;animation-delay:-2.6s,-1.4s"></div></div></div>
+          <div class="hb hb-mix" style="left:58%;top:58%"><div class="hb-move"><div class="hb-body" style="background:var(--primary)"></div></div><span class="nf-q">?</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Made for painters who are just starting out. Colors are simulated with a spectral (Kubelka–Munk) pigment model, so they behave like paint, not like screen light. Real paints vary by brand.</p>
+    </div>
+  </footer>
+</body>
+</html>
